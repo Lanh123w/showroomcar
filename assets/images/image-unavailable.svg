@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Ảnh tạm thời chưa tải được">
+  <rect width="800" height="520" rx="32" fill="#edf1f3"/>
+  <path d="M135 348h530l-54-70H235z" fill="#c9d3d8"/>
+  <path d="M240 275h300l65 73H174z" fill="#fff" stroke="#91a2ac" stroke-width="9" stroke-linejoin="round"/>
+  <circle cx="272" cy="355" r="39" fill="#142b3d"/><circle cx="552" cy="355" r="39" fill="#142b3d"/>
+  <path d="M299 211h202" stroke="#aab7bd" stroke-width="14" stroke-linecap="round"/>
+  <text x="400" y="448" text-anchor="middle" fill="#425663" font-family="Arial,sans-serif" font-size="24">Ảnh đang được cập nhật</text>
+</svg>

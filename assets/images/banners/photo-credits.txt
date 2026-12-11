@@ -1,0 +1,16 @@
+Banner photos downloaded from Unsplash and stored locally for reliable rendering.
+
+showroom-lineup.jpg — Hyundai Motor Group:
+https://unsplash.com/photos/modern-grey-suv-parked-on-a-sunny-city-street-1Itag9LwJ4E
+
+ford-pickup.jpg — ftodne:
+https://unsplash.com/photos/a-dark-ford-pickup-truck-driving-on-a-dusty-field-5lbLq8-zTBc
+
+journey-suv.jpg — Hyundai Motor Group:
+https://unsplash.com/photos/a-dark-suv-drives-on-a-winding-road-in-winter-6nVY4ePU6q0
+
+electric-future.jpg — smart-me AG:
+https://unsplash.com/photos/white-electric-car-charging-at-a-station-eWIu4Sv14H8
+
+showroom-experience.jpg — Max (@notquitemax):
+https://unsplash.com/photos/a-close-up-of-a-car-on-a-showroom-floor-mugRWvFwOnU

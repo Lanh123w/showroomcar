@@ -1,0 +1,12 @@
+﻿Ảnh chụp sản phẩm thật được lưu nội bộ tại thư mục này để tránh phụ thuộc tải ảnh từ bên ngoài.
+
+- battery-12v.jpg — Ắc quy Varta 12V — nguồn ảnh: https://acquygiaphat.com/ac-quy-varta-din-56030-12v-60ah
+- battery-charger.jpg — Bộ sạc ắc quy 12V — nguồn ảnh: https://www.walmart.com.mx/ip/cargador-de-bateria-inteligente-para-coche-cargador-lento-proteccion-de-carga-inteligente-carga-automatica-para-vehiculos-agricolas-amarillo/00078232573761
+- brake-disc.jpg — Đĩa phanh Raybestos — nguồn ảnh: https://www.walmart.com/ip/859722131
+- cabin-filter.jpg — Lọc gió cabin — nguồn ảnh: https://www.auto-doc.ie/car-parts/air-filter-passenger-compartment-10363/chevrolet/lacetti
+- floor-mats-real.jpg — Bộ thảm lót sàn ô tô — nguồn ảnh: https://www.canadiantire.ca/en/pdp/autotrends-grid-floor-mat-4-pc-0313437p.html
+- headlight-bulb.jpg — Bóng đèn pha Bosch H7 12V — nguồn ảnh: https://www.autodoc24.ro/bosch/12792430
+- shock-absorber.jpg — Giảm xóc Monroe — nguồn ảnh: https://www.monroe.com/es-es/archive/products/light-vehicles/shock-absorbers/monroe-original.html
+- spark-plug.jpg — Bộ bugi NGK — nguồn ảnh: https://rhdperformance.co.uk/products/ngk-spark-plugs-4-pack-mazda-mx5-na-nb-mk1-mk2-16-18-89-05
+
+Ảnh minh họa danh mục không đảm bảo mã phụ tùng tương thích theo xe. Cần đối chiếu mã OEM/VIN trước khi bán hoặc lắp.

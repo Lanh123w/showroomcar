@@ -1,0 +1,24 @@
+<section class="parts-page" aria-labelledby="parts-title">
+    <header class="parts-heading">
+        <div><span class="site-kicker">Phụ tùng & phụ kiện theo xe</span><h1 id="parts-title">Tìm đúng phụ tùng cho xe của bạn</h1><p>Tra cứu sản phẩm theo tên, mã hàng, hãng xe và dòng xe. Kết quả cập nhật ngay khi bạn nhập.</p></div>
+        <a class="parts-cart-link" href="<?= e(url('cart')) ?>"><span aria-hidden="true">🛒</span> Giỏ phụ tùng <b><?= (int)array_sum(array_map('intval', $_SESSION['parts_cart'] ?? [])) ?></b></a>
+    </header>
+    <form class="parts-filter" method="get" action="<?= e(url('parts')) ?>" data-parts-live-search="<?= e(url('parts/search')) ?>" role="search">
+        <div class="parts-search"><label for="parts-q">Từ khóa</label><input class="form-control" id="parts-q" name="q" value="<?= e($filters['q']) ?>" placeholder="Tên linh kiện, mã hàng hoặc dòng xe"></div>
+        <div><label for="parts-brand">Chọn hãng xe</label><select class="form-select" id="parts-brand" name="brand" aria-describedby="parts-brand-help"><option value="">Tất cả hãng xe</option><?php foreach ($vehicleBrands as $brand): ?><option value="<?= e($brand['name']) ?>" <?= $filters['brand'] === $brand['name'] ? 'selected' : '' ?>><?= e($brand['name']) ?></option><?php endforeach ?></select><small id="parts-brand-help" class="parts-filter-hint">Chọn hãng để xem phụ tùng phù hợp với xe.</small></div>
+        <div><label for="parts-model">Dòng xe</label><select class="form-select" id="parts-model" name="model"><option value="">Tất cả dòng xe</option><?php foreach ($vehicleModels as $model): ?><option value="<?= e($model['name']) ?>" data-brand="<?= e($model['brand']) ?>" <?= $filters['model'] === $model['name'] ? 'selected' : '' ?>><?= e($model['brand'] . ' ' . $model['name']) ?></option><?php endforeach ?></select></div>
+        <div><label for="parts-category">Nhóm linh kiện</label><select class="form-select" id="parts-category" name="category"><option value="">Tất cả nhóm</option><?php foreach ($categories as $category): ?><option value="<?= e($category['name']) ?>" <?= $filters['category'] === $category['name'] ? 'selected' : '' ?>><?= e($category['name']) ?></option><?php endforeach ?></select></div>
+        <div><label for="parts-min">Giá từ</label><input class="form-control" id="parts-min" type="number" name="min_price" min="0" step="50000" value="<?= e($filters['min_price']) ?>" placeholder="0"></div>
+        <div><label for="parts-max">Đến giá</label><input class="form-control" id="parts-max" type="number" name="max_price" min="0" step="50000" value="<?= e($filters['max_price']) ?>" placeholder="Không giới hạn"></div>
+        <div><label for="parts-availability">Tình trạng</label><select class="form-select" id="parts-availability" name="availability"><option value="">Tất cả</option><option value="available" <?= $filters['availability'] === 'available' ? 'selected' : '' ?>>Còn hàng</option></select></div>
+        <div><label for="parts-sort">Sắp xếp</label><select class="form-select" id="parts-sort" name="sort"><option value="featured" <?= $filters['sort'] === 'featured' ? 'selected' : '' ?>>Phù hợp nhất</option><option value="price_asc" <?= $filters['sort'] === 'price_asc' ? 'selected' : '' ?>>Giá thấp đến cao</option><option value="price_desc" <?= $filters['sort'] === 'price_desc' ? 'selected' : '' ?>>Giá cao đến thấp</option><option value="name" <?= $filters['sort'] === 'name' ? 'selected' : '' ?>>Tên A–Z</option><option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : '' ?>>Mới cập nhật</option></select></div>
+        <div class="parts-filter-actions"><button class="btn btn-primary" type="submit">Lọc phụ tùng <span aria-hidden="true">→</span></button><a href="<?= e(url('parts')) ?>">Xóa lọc</a></div>
+    </form>
+    <div class="parts-live-results" aria-live="polite">
+        <div class="parts-results-head"><h2 class="parts-results-count"><?= (int)($totalParts ?? count($parts)) ?> sản phẩm phù hợp</h2><span>Kết quả từ kho phụ tùng showroom</span></div>
+        <?php if ($parts): ?><div class="parts-grid"><?php foreach ($parts as $part): ?><?php require ROOT . '/app/views/parts/card.php'; ?><?php endforeach ?></div>
+        <?php else: ?><div class="parts-empty"><h2>Chưa tìm thấy phụ tùng phù hợp</h2><p>Thử đổi từ khóa hoặc chọn điều kiện khác.</p><a class="btn btn-primary" href="<?= e(url('parts')) ?>">Xem tất cả phụ tùng</a></div><?php endif ?>
+        <?= pagination_html($paginationPath ?? 'parts', $totalParts ?? count($parts), $currentPage ?? 1, $paginationParams ?? []) ?>
+    </div>
+    <aside class="parts-fitment-note"><strong>Kiểm tra đúng mã trước khi đặt</strong><span>Khả năng tương thích phụ thuộc đời xe, phiên bản và mã phụ tùng. Showroom có thể hỗ trợ đối chiếu trước khi giao.</span><a href="<?= e(url('contact')) ?>">Nhờ showroom kiểm tra →</a></aside>
+</section>

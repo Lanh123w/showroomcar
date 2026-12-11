@@ -1,0 +1,61 @@
+-- Add distinct EV and hybrid model lines with model-specific local galleries.
+INSERT IGNORE INTO car_categories(name,slug) VALUES ('Hatchback','hatchback');
+
+CREATE TEMPORARY TABLE electrified_catalog_import (
+  brand VARCHAR(80) NOT NULL, body_type VARCHAR(30) NOT NULL, name VARCHAR(150) NOT NULL,
+  model VARCHAR(100) NOT NULL, trim_name VARCHAR(100) NOT NULL, price BIGINT UNSIGNED NOT NULL,
+  stock INT UNSIGNED NOT NULL, seat_count TINYINT UNSIGNED NOT NULL, fuel_type VARCHAR(50) NOT NULL,
+  engine VARCHAR(100) NOT NULL, transmission VARCHAR(100) NOT NULL, drivetrain VARCHAR(50) NOT NULL,
+  exterior_a VARCHAR(500) NOT NULL, exterior_b VARCHAR(500) NOT NULL,
+  interior_a VARCHAR(500) NOT NULL, interior_b VARCHAR(500) NOT NULL, official_url VARCHAR(500) NOT NULL
+);
+INSERT INTO electrified_catalog_import VALUES
+('VinFast','SUV','VinFast VF 3 Eco','VF 3','Eco',285000000,3,4,'Điện','Mô-tơ điện 30 kW','Tự động','Cầu sau','/assets/images/cars/gallery/electrified/vf3-ext-front.webp','/assets/images/cars/gallery/electrified/vf3-ext-rear.webp','/assets/images/cars/gallery/electrified/vf3-int-cockpit.webp','/assets/images/cars/gallery/electrified/vf3-int-cockpit.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf3'),
+('VinFast','SUV','VinFast VF 5 Plus','VF 5','Plus',496000000,3,5,'Điện','Mô-tơ điện','Tự động','Cầu trước','/assets/images/cars/gallery/electrified/vf5-ext-a.webp','/assets/images/cars/gallery/electrified/vf5-ext-b.webp','/assets/images/cars/gallery/electrified/vf5-int-a.webp','/assets/images/cars/gallery/electrified/vf5-int-b.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf5'),
+('VinFast','SUV','VinFast VF 6 Plus','VF 6','Plus',715000000,2,5,'Điện','Mô-tơ điện 130 kW','Tự động','Cầu trước','/assets/images/cars/gallery/electrified/vf6-ext-a.webp','/assets/images/cars/gallery/electrified/vf6-ext-b.webp','/assets/images/cars/gallery/electrified/vf6-int-a.webp','/assets/images/cars/gallery/electrified/vf6-int-b.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-vf6-moi'),
+('VinFast','SUV','VinFast VF 7 Eco','VF 7','Eco',740000000,2,5,'Điện','Mô-tơ điện','Tự động','Cầu trước','/assets/images/cars/gallery/electrified/vf7-ext-a.webp','/assets/images/cars/gallery/electrified/vf7-ext-b.webp','/assets/images/cars/gallery/electrified/vf7-int-a.webp','/assets/images/cars/gallery/electrified/vf7-int-b.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf7'),
+('VinFast','SUV','VinFast VF 8 Eco','VF 8','Eco',898000000,2,5,'Điện','Mô-tơ điện','Tự động','AWD','/assets/images/cars/gallery/electrified/vf8-ext-a.webp','/assets/images/cars/gallery/electrified/vf8-ext-b.webp','/assets/images/cars/gallery/electrified/vf8-int-a.webp','/assets/images/cars/gallery/electrified/vf8-int-b.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-vf8'),
+('BYD','Hatchback','BYD Dolphin','Dolphin','GLX',659000000,2,5,'Điện','Mô-tơ điện','Tự động','Cầu trước','/assets/images/cars/gallery/electrified/dolphin-ext-a.jpg','/assets/images/cars/gallery/electrified/dolphin-ext-b.jpg','/assets/images/cars/gallery/electrified/dolphin-int-a.jpg','/assets/images/cars/gallery/electrified/dolphin-int-b.jpg','https://www.byd.com/vn/car/dolphin.html'),
+('BYD','SUV','BYD Atto 3 Standard Range','Atto 3','Standard Range',766000000,2,5,'Điện','Mô-tơ điện 150 kW','Tự động','Cầu trước','/assets/images/cars/gallery/electrified/atto3-ext-a.jpg','/assets/images/cars/gallery/electrified/atto3-ext-b.jpg','/assets/images/cars/gallery/electrified/atto3-int-a.jpg','/assets/images/cars/gallery/electrified/atto3-int-b.jpg','https://www.byd.com/vn/car/atto3'),
+('BYD','SUV','BYD Sealion 6 Premium DM-i','Sealion 6','Premium DM-i',936000000,2,5,'Hybrid','1.5L DM-i hybrid sạc ngoài','E-CVT','Cầu trước','/assets/images/cars/gallery/electrified/sealion6-ext-a.jpg','/assets/images/cars/gallery/electrified/sealion6-ext-b.jpg','/assets/images/cars/gallery/electrified/sealion6-int-a.jpg','/assets/images/cars/gallery/electrified/sealion6-int-b.jpg','https://www.byd.com/vn/car/sealion6'),
+('Hyundai','SUV','Hyundai IONIQ 5 Exclusive','IONIQ 5','Exclusive',1500000000,1,5,'Điện','Mô-tơ điện','Tự động','Cầu sau','/assets/images/cars/gallery/electrified/ioniq5-ext-a.jpg','/assets/images/cars/gallery/electrified/ioniq5-ext-b.jpg','/assets/images/cars/gallery/electrified/ioniq5-int-a.jpg','/assets/images/cars/gallery/electrified/ioniq5-int-b.jpg','https://hyundai-tcmotor.vn/ioniq-5'),
+('Kia','SUV','Kia Sorento HEV Signature AWD','Sorento','HEV Signature AWD',1399000000,1,7,'Hybrid','1.6L Turbo Hybrid','Tự động 6 cấp','AWD','/assets/images/cars/gallery/electrified/sorento-ext-a.webp','/assets/images/cars/gallery/electrified/sorento-ext-b.webp','/assets/images/cars/gallery/electrified/sorento-int-a.webp','/assets/images/cars/gallery/electrified/sorento-int-b.webp','https://kiakontum.vn/chi-tiet-san-pham/new-sorento-hybrid');
+
+INSERT INTO cars(category_id,brand,body_type,name,model,trim_name,year,price,stock,seat_count,fuel_type,engine,transmission,drivetrain,image_url,interior_image_url,description,exterior_description,interior_description,safety_features,official_url,is_active)
+SELECT cc.id,x.brand,x.body_type,x.name,x.model,x.trim_name,2026,x.price,x.stock,x.seat_count,x.fuel_type,x.engine,x.transmission,x.drivetrain,x.exterior_a,x.interior_a,
+ CONCAT(x.name,' phiên bản ',x.trim_name,'. Giá tham khảo, vui lòng xác nhận phiên bản và giá bán với showroom.'),
+ CONCAT('Ảnh ngoại thất ',x.name,' lấy từ thư viện hình ảnh của hãng.'),
+ CONCAT('Ảnh nội thất ',x.name,' lấy từ thư viện hình ảnh của hãng.'),
+ 'Trang bị an toàn tùy phiên bản và thị trường.',x.official_url,1
+FROM electrified_catalog_import x JOIN car_categories cc ON cc.name=x.body_type
+WHERE NOT EXISTS (SELECT 1 FROM cars c WHERE c.name=x.name);
+
+INSERT INTO car_images(car_id,image_type,image_url,alt_text,sort_order)
+SELECT c.id,g.image_type,g.image_url,g.alt_text,g.sort_order
+FROM electrified_catalog_import x JOIN cars c ON c.name=x.name AND c.brand=x.brand
+CROSS JOIN (
+ SELECT 'VinFast VF 3 Eco' name,'EXTERIOR' image_type,'/assets/images/cars/gallery/electrified/vf3-ext-front.webp' image_url,'VinFast VF 3 ngoại thất phía trước' alt_text,1 sort_order UNION ALL
+ SELECT 'VinFast VF 3 Eco','EXTERIOR','/assets/images/cars/gallery/electrified/vf3-ext-rear.webp','VinFast VF 3 ngoại thất phía sau',2 UNION ALL
+ SELECT 'VinFast VF 3 Eco','INTERIOR','/assets/images/cars/gallery/electrified/vf3-int-cockpit.webp','Khoang lái VinFast VF 3',3 UNION ALL
+ SELECT 'VinFast VF 5 Plus','EXTERIOR','/assets/images/cars/gallery/electrified/vf5-ext-a.webp','VinFast VF 5 ngoại thất',1 UNION ALL SELECT 'VinFast VF 5 Plus','EXTERIOR','/assets/images/cars/gallery/electrified/vf5-ext-b.webp','VinFast VF 5 góc ngoại thất khác',2 UNION ALL SELECT 'VinFast VF 5 Plus','INTERIOR','/assets/images/cars/gallery/electrified/vf5-int-a.webp','Khoang lái VinFast VF 5',3 UNION ALL SELECT 'VinFast VF 5 Plus','INTERIOR','/assets/images/cars/gallery/electrified/vf5-int-b.webp','Ghế trước VinFast VF 5',4 UNION ALL
+ SELECT 'VinFast VF 6 Plus','EXTERIOR','/assets/images/cars/gallery/electrified/vf6-ext-a.webp','VinFast VF 6 ngoại thất',1 UNION ALL SELECT 'VinFast VF 6 Plus','EXTERIOR','/assets/images/cars/gallery/electrified/vf6-ext-b.webp','VinFast VF 6 góc ngoại thất khác',2 UNION ALL SELECT 'VinFast VF 6 Plus','INTERIOR','/assets/images/cars/gallery/electrified/vf6-int-a.webp','Khoang lái VinFast VF 6',3 UNION ALL SELECT 'VinFast VF 6 Plus','INTERIOR','/assets/images/cars/gallery/electrified/vf6-int-b.webp','Chi tiết nội thất VinFast VF 6',4 UNION ALL
+ SELECT 'VinFast VF 7 Eco','EXTERIOR','/assets/images/cars/gallery/electrified/vf7-ext-a.webp','VinFast VF 7 ngoại thất',1 UNION ALL SELECT 'VinFast VF 7 Eco','EXTERIOR','/assets/images/cars/gallery/electrified/vf7-ext-b.webp','VinFast VF 7 góc ngoại thất khác',2 UNION ALL SELECT 'VinFast VF 7 Eco','INTERIOR','/assets/images/cars/gallery/electrified/vf7-int-a.webp','Khoang lái VinFast VF 7',3 UNION ALL SELECT 'VinFast VF 7 Eco','INTERIOR','/assets/images/cars/gallery/electrified/vf7-int-b.webp','Chi tiết nội thất VinFast VF 7',4 UNION ALL
+ SELECT 'VinFast VF 8 Eco','EXTERIOR','/assets/images/cars/gallery/electrified/vf8-ext-a.webp','VinFast VF 8 ngoại thất',1 UNION ALL SELECT 'VinFast VF 8 Eco','EXTERIOR','/assets/images/cars/gallery/electrified/vf8-ext-b.webp','VinFast VF 8 góc ngoại thất khác',2 UNION ALL SELECT 'VinFast VF 8 Eco','INTERIOR','/assets/images/cars/gallery/electrified/vf8-int-a.webp','Khoang lái VinFast VF 8',3 UNION ALL SELECT 'VinFast VF 8 Eco','INTERIOR','/assets/images/cars/gallery/electrified/vf8-int-b.webp','Chi tiết nội thất VinFast VF 8',4 UNION ALL
+ SELECT 'BYD Dolphin','EXTERIOR','/assets/images/cars/gallery/electrified/dolphin-ext-a.jpg','BYD Dolphin ngoại thất',1 UNION ALL SELECT 'BYD Dolphin','EXTERIOR','/assets/images/cars/gallery/electrified/dolphin-ext-b.jpg','BYD Dolphin góc ngoại thất khác',2 UNION ALL SELECT 'BYD Dolphin','INTERIOR','/assets/images/cars/gallery/electrified/dolphin-int-a.jpg','Khoang lái BYD Dolphin',3 UNION ALL SELECT 'BYD Dolphin','INTERIOR','/assets/images/cars/gallery/electrified/dolphin-int-b.jpg','Hàng ghế sau BYD Dolphin',4 UNION ALL
+ SELECT 'BYD Atto 3 Standard Range','EXTERIOR','/assets/images/cars/gallery/electrified/atto3-ext-a.jpg','BYD Atto 3 ngoại thất',1 UNION ALL SELECT 'BYD Atto 3 Standard Range','EXTERIOR','/assets/images/cars/gallery/electrified/atto3-ext-b.jpg','BYD Atto 3 góc ngoại thất khác',2 UNION ALL SELECT 'BYD Atto 3 Standard Range','INTERIOR','/assets/images/cars/gallery/electrified/atto3-int-a.jpg','Khoang lái BYD Atto 3',3 UNION ALL SELECT 'BYD Atto 3 Standard Range','INTERIOR','/assets/images/cars/gallery/electrified/atto3-int-b.jpg','Chi tiết nội thất BYD Atto 3',4 UNION ALL
+ SELECT 'BYD Sealion 6 Premium DM-i','EXTERIOR','/assets/images/cars/gallery/electrified/sealion6-ext-a.jpg','BYD Sealion 6 ngoại thất',1) g
+WHERE g.name=c.name AND NOT EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id=c.id AND ci.image_url=g.image_url);
+
+INSERT INTO car_images(car_id,image_type,image_url,alt_text,sort_order)
+SELECT c.id,g.image_type,g.image_url,g.alt_text,g.sort_order
+FROM electrified_catalog_import x JOIN cars c ON c.name=x.name AND c.brand=x.brand
+CROSS JOIN (
+ SELECT 'BYD Sealion 6 Premium DM-i' name,'EXTERIOR' image_type,'/assets/images/cars/gallery/electrified/sealion6-ext-b.jpg' image_url,'BYD Sealion 6 phía sau' alt_text,2 sort_order UNION ALL SELECT 'BYD Sealion 6 Premium DM-i','INTERIOR','/assets/images/cars/gallery/electrified/sealion6-int-a.jpg','Khoang lái BYD Sealion 6',3 UNION ALL SELECT 'BYD Sealion 6 Premium DM-i','INTERIOR','/assets/images/cars/gallery/electrified/sealion6-int-b.jpg','Chi tiết nội thất BYD Sealion 6',4 UNION ALL
+ SELECT 'Hyundai IONIQ 5 Exclusive','EXTERIOR','/assets/images/cars/gallery/electrified/ioniq5-ext-a.jpg','Hyundai IONIQ 5 ngoại thất',1 UNION ALL SELECT 'Hyundai IONIQ 5 Exclusive','EXTERIOR','/assets/images/cars/gallery/electrified/ioniq5-ext-b.jpg','Hyundai IONIQ 5 góc ngoại thất khác',2 UNION ALL SELECT 'Hyundai IONIQ 5 Exclusive','INTERIOR','/assets/images/cars/gallery/electrified/ioniq5-int-a.jpg','Khoang nội thất Hyundai IONIQ 5',3 UNION ALL SELECT 'Hyundai IONIQ 5 Exclusive','INTERIOR','/assets/images/cars/gallery/electrified/ioniq5-int-b.jpg','Không gian nội thất Hyundai IONIQ 5',4 UNION ALL
+ SELECT 'Kia Sorento HEV Signature AWD','EXTERIOR','/assets/images/cars/gallery/electrified/sorento-ext-a.webp','Kia Sorento HEV ngoại thất',1 UNION ALL SELECT 'Kia Sorento HEV Signature AWD','EXTERIOR','/assets/images/cars/gallery/electrified/sorento-ext-b.webp','Kia Sorento HEV góc ngoại thất khác',2 UNION ALL SELECT 'Kia Sorento HEV Signature AWD','INTERIOR','/assets/images/cars/gallery/electrified/sorento-int-a.webp','Khoang nội thất Kia Sorento HEV',3 UNION ALL SELECT 'Kia Sorento HEV Signature AWD','INTERIOR','/assets/images/cars/gallery/electrified/sorento-int-b.webp','Màn hình nội thất Kia Sorento HEV',4
+) g ON g.name=c.name
+WHERE NOT EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id=c.id AND ci.image_url=g.image_url);
+
+UPDATE cars c JOIN electrified_catalog_import x ON x.name=c.name AND x.brand=c.brand
+SET c.image_url=x.exterior_a,c.interior_image_url=x.interior_a;
+DROP TEMPORARY TABLE electrified_catalog_import;
