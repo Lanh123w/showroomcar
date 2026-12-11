@@ -49,8 +49,7 @@ final class OrderController
             }
             $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$orderId, $initial, 'Khởi tạo đơn phụ tùng']);
             if ($method === 'BANK_TRANSFER') {
-                $localPaymentConfig = ROOT . '/config/payment.local.php';
-                $paymentConfig = require (is_file($localPaymentConfig) ? $localPaymentConfig : ROOT . '/config/payment.example.php');
+                $paymentConfig = payment_config();
                 $qrMode = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key='qr_fixed_amount_enabled'");
                 $qrMode->execute();
                 $fixedAmountEnabled = $qrMode->fetchColumn();

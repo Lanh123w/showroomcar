@@ -16,7 +16,9 @@ $qrAmountMode = file_get_contents(__DIR__ . '/migrations_qr_amount_mode_20261210
 $sampleBanners = file_get_contents(__DIR__ . '/migrations_sample_banners_20261210.sql');
 $newCarParts = file_get_contents(__DIR__ . '/migrations_parts_for_new_cars_20261210.sql');
 $accountSecurity = file_get_contents(__DIR__ . '/migrations_account_security_20261210.sql');
-if ($schema === false || $seed === false || $partsSeed === false || $catalogExpansion === false || $carGallery === false || $electrifiedCatalog === false || $xiaomiCatalog === false || $otherBrandsCatalog === false || $bankTransfer === false || $editorialContent === false || $qrAmountMode === false || $sampleBanners === false || $newCarParts === false || $accountSecurity === false) {
+$googleOAuth = file_get_contents(__DIR__ . '/migrations_google_oauth_20261211.sql');
+$vercelSessions = file_get_contents(__DIR__ . '/migrations_vercel_sessions_20261211.sql');
+if ($schema === false || $seed === false || $partsSeed === false || $catalogExpansion === false || $carGallery === false || $electrifiedCatalog === false || $xiaomiCatalog === false || $otherBrandsCatalog === false || $bankTransfer === false || $editorialContent === false || $qrAmountMode === false || $sampleBanners === false || $newCarParts === false || $accountSecurity === false || $googleOAuth === false || $vercelSessions === false) {
     throw new RuntimeException('Could not read schema and seed files.');
 }
 
@@ -52,7 +54,7 @@ INSERT INTO cars(category_id,brand,body_type,name,model,trim_name,year,price,sto
 INSERT INTO car_images(car_id,image_type,image_url,alt_text,sort_order)
  SELECT id,'EXTERIOR',image_url,CONCAT(name,' ngoại thất'),1 FROM cars WHERE id > 9;
 SQL;
-$contents = $schema . "\n" . $seed . $extra . "\n" . $partsSeed . "\n" . $catalogExpansion . "\n" . $carGallery . "\n" . $electrifiedCatalog . "\n" . $xiaomiCatalog . "\n" . $otherBrandsCatalog . "\n" . $newCarParts . "\n" . $bankTransfer . "\n" . $editorialContent . "\n" . $qrAmountMode . "\n" . $sampleBanners . "\n" . $accountSecurity . "\n";
+$contents = $schema . "\n" . $seed . $extra . "\n" . $partsSeed . "\n" . $catalogExpansion . "\n" . $carGallery . "\n" . $electrifiedCatalog . "\n" . $xiaomiCatalog . "\n" . $otherBrandsCatalog . "\n" . $newCarParts . "\n" . $bankTransfer . "\n" . $editorialContent . "\n" . $qrAmountMode . "\n" . $sampleBanners . "\n" . $accountSecurity . "\n" . $googleOAuth . "\n" . $vercelSessions . "\n";
 $header = "-- Showroomcar full install SQL generated from schema, seeds, and migrations.\n"
     . "-- Import into a local/empty install only: schema.sql recreates application tables.\n"
     . "-- This is a project seed, not a backup of live customer accounts, chats, or orders.\n\n";

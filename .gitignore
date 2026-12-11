@@ -1,4 +1,5 @@
 /config/gemini.local.php
+/config/google.local.php
 /config/payment.local.php
 /config/database.php
 /.env

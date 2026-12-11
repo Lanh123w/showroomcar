@@ -1288,6 +1288,12 @@ h4,
     padding: clamp(22px, 5vw, 38px);
 }
 
+.auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:#81909a;font-size:.9rem}
+.auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:#dce3e8}
+.google-login-button{display:flex;align-items:center;justify-content:center;gap:11px;min-height:48px;border:1px solid #d7dfe5;border-radius:12px;background:#fff;color:#173047;text-decoration:none;font-weight:650;transition:box-shadow .18s ease,transform .18s ease,border-color .18s ease}
+.google-login-button:hover,.google-login-button:focus-visible{border-color:#aab9c5;color:#10283c;box-shadow:0 8px 22px rgba(18,42,61,.12);transform:translateY(-1px)}
+.google-login-icon{width:20px;height:20px;flex:0 0 20px}
+
 .site-form h1 {
     margin: 8px 0 22px;
     font-size: 31px;

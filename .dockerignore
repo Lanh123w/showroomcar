@@ -1,0 +1,9 @@
+.git
+.vercel
+.env
+.env.*
+!.env.example
+config/*.local.php
+config/database.php
+Showroomcar-backups
+database/*.sql

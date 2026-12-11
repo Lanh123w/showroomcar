@@ -3,6 +3,136 @@ final class AuthController
 {
     public function login(): void { render('auth/login'); }
 
+    public function googleStart(): void
+    {
+        $config = $this->googleConfig();
+        if ($config['client_id'] === '' || $config['client_secret'] === '') {
+            flash('Đăng nhập Google chưa được cấu hình. Hãy điền Client ID và Client Secret trong config/google.local.php.', 'warning');
+            redirect('login');
+        }
+        $state = bin2hex(random_bytes(32));
+        $_SESSION['_google_oauth'] = ['state'=>$state, 'created'=>time()];
+        $query = http_build_query([
+            'client_id'=>$config['client_id'], 'redirect_uri'=>$config['redirect_uri'],
+            'response_type'=>'code', 'scope'=>'openid email profile', 'state'=>$state,
+            'prompt'=>'select_account',
+        ], '', '&', PHP_QUERY_RFC3986);
+        header('Location: https://accounts.google.com/o/oauth2/v2/auth?' . $query, true, 302);
+        exit;
+    }
+
+    public function googleCallback(): void
+    {
+        $pending = $_SESSION['_google_oauth'] ?? null;
+        unset($_SESSION['_google_oauth']);
+        $state = (string)($_GET['state'] ?? '');
+        if (!is_array($pending) || !isset($pending['state'], $pending['created']) || time() - (int)$pending['created'] > 600 || !hash_equals((string)$pending['state'], $state)) {
+            flash('Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.', 'danger');
+            redirect('login');
+        }
+        if (isset($_GET['error']) || empty($_GET['code'])) {
+            flash('Bạn đã hủy đăng nhập Google hoặc Google không thể xác thực lúc này.', 'warning');
+            redirect('login');
+        }
+        $config = $this->googleConfig();
+        try {
+            $token = $this->googleRequest('https://oauth2.googleapis.com/token', [
+                'code'=>(string)$_GET['code'], 'client_id'=>$config['client_id'],
+                'client_secret'=>$config['client_secret'], 'redirect_uri'=>$config['redirect_uri'],
+                'grant_type'=>'authorization_code',
+            ]);
+            $accessToken = (string)($token['access_token'] ?? '');
+            if ($accessToken === '') throw new RuntimeException('Google token missing');
+            $profile = $this->googleRequest('https://openidconnect.googleapis.com/v1/userinfo', [], $accessToken);
+            $subject = trim((string)($profile['sub'] ?? ''));
+            $email = mb_strtolower(trim((string)($profile['email'] ?? '')));
+            $name = trim((string)($profile['name'] ?? ''));
+            if ($subject === '' || strlen($subject) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($profile['email_verified'] ?? false, [true, 1, 'true'], true)) {
+                throw new RuntimeException('Google profile not verified');
+            }
+            if (mb_strlen($name) < 2) $name = strstr($email, '@', true) ?: 'Khách hàng';
+            $name = mb_substr($name, 0, 120);
+            $pdo = db();
+            $pdo->beginTransaction();
+            try {
+                $find = $pdo->prepare('SELECT id,name,email,role,is_active,auth_version,password_change_required,google_subject FROM users WHERE google_subject=? LIMIT 1 FOR UPDATE');
+                $find->execute([$subject]);
+                $user = $find->fetch();
+                if (!$user) {
+                    $find = $pdo->prepare('SELECT id,name,email,role,is_active,auth_version,password_change_required,google_subject FROM users WHERE email=? LIMIT 1 FOR UPDATE');
+                    $find->execute([$email]);
+                    $user = $find->fetch();
+                }
+                if ($user) {
+                    if (!(int)$user['is_active']) throw new RuntimeException('Account disabled');
+                    if (!empty($user['google_subject']) && !hash_equals((string)$user['google_subject'], $subject)) throw new RuntimeException('Email already linked to another Google account');
+                    $emailDomain = strtolower((string)substr(strrchr($email, '@') ?: '', 1));
+                    $hostedDomain = strtolower(trim((string)($profile['hd'] ?? '')));
+                    if (empty($user['google_subject']) && $emailDomain !== 'gmail.com' && ($hostedDomain === '' || !hash_equals($emailDomain, $hostedDomain))) {
+                        throw new RuntimeException('Existing account requires a Google-controlled email domain');
+                    }
+                    $pdo->prepare('UPDATE users SET google_subject=COALESCE(google_subject,?) WHERE id=?')->execute([$subject, $user['id']]);
+                } else {
+                    $randomPassword = bin2hex(random_bytes(32));
+                    $pdo->prepare('INSERT INTO users(name,email,password_hash,google_subject) VALUES(?,?,?,?)')->execute([$name, $email, password_hash($randomPassword, PASSWORD_DEFAULT), $subject]);
+                    $find = $pdo->prepare('SELECT id,name,email,role,is_active,auth_version,password_change_required FROM users WHERE id=?');
+                    $find->execute([(int)$pdo->lastInsertId()]);
+                    $user = $find->fetch();
+                }
+                if (!empty($user['google_subject']) && (string)$user['google_subject'] !== $subject) throw new RuntimeException('Google account already linked');
+                $pdo->commit();
+            } catch (Throwable $error) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $error;
+            }
+            $this->claimGuestConversation((int)$user['id']);
+            session_regenerate_id(true);
+            unset($_SESSION['_csrf']);
+            $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+            $_SESSION['user'] = [
+                'id'=>(int)$user['id'], 'name'=>$user['name'], 'email'=>$user['email'],
+                'role'=>$user['role'], 'is_active'=>(int)$user['is_active'],
+                'auth_version'=>(int)$user['auth_version'],
+                'password_change_required'=>(int)$user['password_change_required'],
+            ];
+            redirect('');
+        } catch (Throwable $error) {
+            error_log('Google OAuth sign-in failed: ' . $error->getMessage());
+            flash('Không thể đăng nhập Google. Hãy thử lại hoặc dùng email và mật khẩu.', 'danger');
+            redirect('login');
+        }
+    }
+
+    private function googleConfig(): array
+    {
+        $path = ROOT . '/config/google.local.php';
+        $config = is_file($path) ? require $path : require ROOT . '/config/google.example.php';
+        $base = rtrim((string)(getenv('APP_URL') ?: 'http://localhost' . APP_BASE), '/');
+        return [
+            'client_id'=>trim((string)(getenv('GOOGLE_CLIENT_ID') ?: ($config['client_id'] ?? ''))),
+            'client_secret'=>trim((string)(getenv('GOOGLE_CLIENT_SECRET') ?: ($config['client_secret'] ?? ''))),
+            'redirect_uri'=>rtrim($base, '/') . '/auth/google/callback',
+        ];
+    }
+
+    private function googleRequest(string $url, array $form = [], string $accessToken = ''): array
+    {
+        if (!function_exists('curl_init')) throw new RuntimeException('PHP cURL extension is required');
+        $ch = curl_init($url);
+        $headers = ['Accept: application/json'];
+        if ($accessToken !== '') $headers[] = 'Authorization: Bearer ' . $accessToken;
+        $options = [CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>5, CURLOPT_TIMEOUT=>12, CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2, CURLOPT_HTTPHEADER=>$headers];
+        if ($form) { $options[CURLOPT_POST]=true; $options[CURLOPT_POSTFIELDS]=http_build_query($form); }
+        curl_setopt_array($ch, $options);
+        $body = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        if (!is_string($body) || $status < 200 || $status >= 300) throw new RuntimeException('Google endpoint returned HTTP ' . $status);
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded)) throw new RuntimeException('Invalid Google response');
+        return $decoded;
+    }
+
     public function loginPost(): void
     {
         verify_csrf();

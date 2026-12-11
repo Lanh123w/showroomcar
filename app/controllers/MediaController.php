@@ -4,9 +4,9 @@ final class MediaController {
   $source=trim((string)($_GET['src']??''));
   if(!$this->allowed($source)){http_response_code(404);exit;}
   $directory=ROOT.'/assets/images/remote-cache';
-  if(!is_dir($directory)&&!mkdir($directory,0755,true)&&!is_dir($directory)){http_response_code(503);exit;}
+  if(!is_dir($directory))@mkdir($directory,0755,true);
   $key=hash('sha256',$source);
-  $cached=glob($directory.'/'.$key.'.*')[0]??null;
+  $cached=is_dir($directory)?(glob($directory.'/'.$key.'.*')[0]??null):null;
   if(!$cached||!is_file($cached)){
    $image=$this->download($source);
    if($image===null){http_response_code(404);exit;}
@@ -15,7 +15,14 @@ final class MediaController {
    $extension=$info['type']??0;
    if(!isset($extensions[$extension])||strlen($image)>15*1024*1024||($info[0]??0)>10000||($info[1]??0)>10000){http_response_code(415);exit;}
    $cached=$directory.'/'.$key.'.'.$extensions[$extension];
-   if(file_put_contents($cached,$image,LOCK_EX)===false){http_response_code(503);exit;}
+   if(!is_dir($directory)||@file_put_contents($cached,$image,LOCK_EX)===false){
+    header('Content-Type: '.$info['mime']);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: public, max-age=3600');
+    header('Content-Length: '.strlen($image));
+    echo $image;
+    return;
+   }
   }
   $cachedInfo=@getimagesize($cached);
   $mime=$cachedInfo['mime']??'application/octet-stream';

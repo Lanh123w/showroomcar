@@ -1,6 +1,15 @@
 <?php
 function require_staff(): array { $u=require_login(); if (!in_array(($u['role']??''),['staff','admin'],true)) { http_response_code(403); exit('Bạn không có quyền truy cập.'); } return $u; }
 function db(): PDO { return Database::connection(); }
+function payment_config(): array {
+    $local = ROOT . '/config/payment.local.php';
+    $config = require (is_file($local) ? $local : ROOT . '/config/payment.example.php');
+    foreach (['bank_code'=>'PAYMENT_BANK_CODE','bank_name'=>'PAYMENT_BANK_NAME','account_number'=>'PAYMENT_ACCOUNT_NUMBER','account_name'=>'PAYMENT_ACCOUNT_NAME','fixed_amount'=>'PAYMENT_FIXED_AMOUNT'] as $key=>$env) {
+        $value = getenv($env);
+        if ($value !== false && $value !== '') $config[$key] = $key === 'fixed_amount' ? (int)$value : $value;
+    }
+    return $config;
+}
 function e(mixed $v): string { return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }
 function money(int|float|string $v): string { return number_format((float)$v,0,',','.').' ₫'; }
 function order_status_label(string $status): string { return match ($status) { 'PENDING_PAYMENT'=>'Chờ thanh toán','PENDING_CONFIRMATION'=>'Chờ xác nhận','CONFIRMED'=>'Đã xác nhận','PROCESSING'=>'Đang xử lý','COMPLETED'=>'Hoàn tất','CANCELLED'=>'Đã hủy', default=>$status }; }

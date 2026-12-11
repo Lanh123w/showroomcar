@@ -19,6 +19,7 @@ $routes = [
     'GET /test-drive' => ['PageController','testDrive'], 'POST /test-drive' => ['PageController','testDriveSave'],
     'GET /installment' => ['PageController','installment'], 'POST /installment' => ['PageController','installmentSave'],
     'GET /login' => ['AuthController','login'], 'POST /login' => ['AuthController','loginPost'],
+    'GET /auth/google' => ['AuthController','googleStart'], 'GET /auth/google/callback' => ['AuthController','googleCallback'],
     'GET /register' => ['AuthController','register'], 'POST /register' => ['AuthController','registerPost'],
     'GET /forgot-password' => ['AuthController','forgotPassword'], 'POST /forgot-password' => ['AuthController','forgotPasswordPost'],
     'GET /reset-password' => ['AuthController','resetPassword'], 'POST /reset-password' => ['AuthController','resetPasswordPost'],
