@@ -1,14 +1,15 @@
 <?php
 final class Car {
- public static function homepageCatalog(): array {
+ public static function homepageCatalog(int $page=1): array {
   $rows=db()->query('SELECT c.id,c.name,c.model,c.trim_name,c.year,c.price,c.image_url,c.brand,c.body_type,c.fuel_type,cat.name category FROM cars c LEFT JOIN car_categories cat ON cat.id=c.category_id WHERE c.is_active=1 ORDER BY c.brand,c.name,c.price')->fetchAll();
+  $total=count($rows);$perPage=12;$pages=max(1,(int)ceil($total/$perPage));$page=min(max(1,$page),$pages);
   $categories=[];$brands=[];$energies=[];
   foreach($rows as $row){
    $categories[$row['body_type']] = ['name'=>$row['body_type']];
    $brands[$row['brand']] = ['name'=>$row['brand']];
    if($row['fuel_type']!=='')$energies[$row['fuel_type']] = ['name'=>$row['fuel_type']];
   }
-  return ['featured'=>array_slice($rows,0,6),'categories'=>array_values($categories),'brands'=>array_values($brands),'energies'=>array_values($energies)];
+  return ['featured'=>array_slice($rows,($page-1)*$perPage,$perPage),'total'=>$total,'currentPage'=>$page,'categories'=>array_values($categories),'brands'=>array_values($brands),'energies'=>array_values($energies)];
  }
  public static function all(string $q='', string $brand='', string $body='', array $filters=[]): array {
   $sql='SELECT c.*, cat.name category FROM cars c LEFT JOIN car_categories cat ON cat.id=c.category_id WHERE c.is_active=1'; $args=[];

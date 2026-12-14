@@ -40,6 +40,7 @@
         <button class="btn btn-primary" type="submit">Tìm xe <span aria-hidden="true">→</span></button>
     </form>
     <div class="row car-grid"><?php foreach ($cars as $car): ?><div class="col-6 col-lg-4" data-reveal><?php require ROOT . '/app/views/cars/card.php'; ?></div><?php endforeach ?></div>
+    <?= pagination_html('', $totalCars ?? count($cars), $currentPage ?? 1) ?>
 </section>
 
 <section class="dealer-tools" aria-label="Công cụ và dịch vụ mua xe">
