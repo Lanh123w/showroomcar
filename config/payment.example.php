@@ -5,5 +5,4 @@ return [
     'bank_name' => 'Vietcombank',
     'account_number' => '',
     'account_name' => '',
-    'fixed_amount' => 2000,
 ];

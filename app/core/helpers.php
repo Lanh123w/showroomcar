@@ -4,9 +4,18 @@ function db(): PDO { return Database::connection(); }
 function payment_config(): array {
     $local = ROOT . '/config/payment.local.php';
     $config = require (is_file($local) ? $local : ROOT . '/config/payment.example.php');
-    foreach (['bank_code'=>'PAYMENT_BANK_CODE','bank_name'=>'PAYMENT_BANK_NAME','account_number'=>'PAYMENT_ACCOUNT_NUMBER','account_name'=>'PAYMENT_ACCOUNT_NAME','fixed_amount'=>'PAYMENT_FIXED_AMOUNT'] as $key=>$env) {
+    foreach (['bank_code'=>'PAYMENT_BANK_CODE','bank_name'=>'PAYMENT_BANK_NAME','account_number'=>'PAYMENT_ACCOUNT_NUMBER','account_name'=>'PAYMENT_ACCOUNT_NAME'] as $key=>$env) {
         $value = getenv($env);
-        if ($value !== false && $value !== '') $config[$key] = $key === 'fixed_amount' ? (int)$value : $value;
+        if ($value !== false && $value !== '') $config[$key] = $value;
+    }
+    return $config;
+}
+function sepay_config(): array {
+    $local = ROOT . '/config/sepay.local.php';
+    $config = require (is_file($local) ? $local : ROOT . '/config/sepay.example.php');
+    foreach (['bank_webhook_key'=>'SEPAY_BANK_WEBHOOK_KEY'] as $key=>$env) {
+        $value = getenv($env);
+        if ($value !== false && $value !== '') $config[$key] = $value;
     }
     return $config;
 }

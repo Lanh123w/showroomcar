@@ -110,6 +110,86 @@ final class PaymentController {
   flash($status==='PAID'?'SePay đã xác nhận thanh toán thành công.':'Đang chờ SePay xác nhận thanh toán. Nếu bạn đã thanh toán, trạng thái sẽ tự cập nhật sau khi nhận IPN.',$status==='PAID'?'success':'warning');
   redirect('orders');
  }
+ public function sepayBankWebhook(): void {
+  header('Content-Type: application/json; charset=utf-8');
+  $config=sepay_config();
+  $expectedKey=trim((string)($config['bank_webhook_key']??''));
+  $authorization=(string)($_SERVER['HTTP_AUTHORIZATION']??$_SERVER['REDIRECT_HTTP_AUTHORIZATION']??'');
+  $providedKey='';
+  if(preg_match('/^Apikey\s+(.+)$/i',trim($authorization),$matches))$providedKey=trim($matches[1]);
+  if($expectedKey===''||$providedKey===''||!hash_equals($expectedKey,$providedKey))$this->ipnResponse(401,['success'=>false,'error'=>'unauthorized']);
+
+  $raw=(string)file_get_contents('php://input');
+  $data=json_decode($raw,true);
+  if(!is_array($data))$data=$_POST;
+  if(!is_array($data)||$data===[])$this->ipnResponse(400,['success'=>false,'error'=>'invalid_payload']);
+  $transactionId=trim((string)($data['id']??''));
+  $direction=strtolower(trim((string)($data['transferType']??'')));
+  if($direction!=='in')$this->ipnResponse(200,['success'=>true]);
+  $amountValue=$data['transferAmount']??null;
+  if(!ctype_digit($transactionId)||$transactionId==='0'||!is_numeric($amountValue)||!is_finite((float)$amountValue)||floor((float)$amountValue)!==(float)$amountValue||(float)$amountValue<1||(float)$amountValue>PHP_INT_MAX){
+   $this->ipnResponse(400,['success'=>false,'error'=>'invalid_transaction']);
+  }
+  $transactionAmount=(int)$amountValue;
+  $accountNumber=trim((string)($data['accountNumber']??''));
+  $referenceCode=trim((string)($data['referenceCode']??''));
+  $content=trim((string)($data['content']??$data['description']??''));
+  $code=trim((string)($data['code']??''));
+  $matchText=strtoupper($content.' '.$code);
+  $paymentConfig=payment_config();
+  $expectedAccount=preg_replace('/\D+/','',(string)($paymentConfig['account_number']??''));
+  $receivedAccount=preg_replace('/\D+/','',$accountNumber);
+  $outcome='REJECTED';
+  $matchedOrder=null;
+  if($expectedAccount!==''&&$receivedAccount!==''&&hash_equals($expectedAccount,$receivedAccount)){
+   preg_match_all('/(?<![A-Z0-9])SP[0-9]{6}[A-F0-9]{6}(?![A-Z0-9])/i',$matchText,$codes);
+   foreach(array_unique($codes[0]??[]) as $invoice){
+    $s=db()->prepare('SELECT id,order_code,total_amount,order_status,payment_status,payment_method FROM orders WHERE order_code=? LIMIT 1');
+    $s->execute([strtoupper($invoice)]);
+    $matchedOrder=$s->fetch();
+    if($matchedOrder)break;
+   }
+   $outcome=$matchedOrder?'MATCHED':'UNMATCHED';
+  }
+
+  $pdo=db();
+  $pdo->beginTransaction();
+  $paidOrderId=null;
+  try{
+   $s=$pdo->prepare('SELECT transaction_id FROM sepay_bank_transactions WHERE transaction_id=? FOR UPDATE');
+   $s->execute([$transactionId]);
+   if($s->fetchColumn()!==false){$pdo->commit();$this->ipnResponse(200,['success'=>true]);}
+
+   if($matchedOrder&&$outcome==='MATCHED'){
+    $s=$pdo->prepare('SELECT id,total_amount,order_status,payment_status,payment_method FROM orders WHERE id=? FOR UPDATE');
+    $s->execute([(int)$matchedOrder['id']]);
+    $order=$s->fetch();
+    if(!$order||$order['payment_method']!=='BANK_TRANSFER'||(int)$order['total_amount']!==$transactionAmount||!in_array($order['order_status'],['PENDING_PAYMENT','PENDING_CONFIRMATION'],true)||!in_array($order['payment_status'],['UNPAID','PENDING'],true)){
+     $outcome='REJECTED';
+    }else{
+     $s=$pdo->prepare("SELECT id FROM payments WHERE order_id=? AND provider='BANK_TRANSFER' AND status='PENDING' ORDER BY id DESC LIMIT 1 FOR UPDATE");
+     $s->execute([(int)$order['id']]);
+     $paymentId=$s->fetchColumn();
+     if(!$paymentId){$outcome='REJECTED';}
+     else{
+      $pdo->prepare("UPDATE payments SET amount=?,status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([$transactionAmount,(int)$paymentId]);
+      $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([(int)$order['id']]);
+      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'PENDING_CONFIRMATION','SePay xác nhận đã nhận đủ tiền chuyển khoản']);
+      $paidOrderId=(int)$order['id'];
+     }
+    }
+   }
+   $pdo->prepare('INSERT INTO sepay_bank_transactions(transaction_id,order_id,account_number,transfer_amount,reference_code,transaction_content,outcome) VALUES(?,?,?,?,?,?,?)')
+    ->execute([$transactionId,$outcome==='MATCHED'?$paidOrderId:null,substr($accountNumber,0,80),$transactionAmount,substr($referenceCode,0,100),mb_substr($content,0,500,'UTF-8'),$outcome]);
+   $pdo->commit();
+  }catch(Throwable $error){
+   if($pdo->inTransaction())$pdo->rollBack();
+   error_log('SePay bank webhook processing failed: '.$error->getMessage());
+   $this->ipnResponse(500,['success'=>false,'error'=>'processing_failed']);
+  }
+  if($paidOrderId!==null){try{OrderReceiptMailer::sendPaidOrder($paidOrderId);}catch(Throwable $mailError){error_log('SePay bank transfer receipt email failed: '.$mailError->getMessage());}}
+  $this->ipnResponse(200,['success'=>true]);
+ }
  public function sepayIpn(): void {
   header('Content-Type: application/json; charset=utf-8');
   $configPath=ROOT.'/config/sepay.local.php';

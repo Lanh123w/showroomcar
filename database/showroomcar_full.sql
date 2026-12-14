@@ -7,7 +7,7 @@ USE showroomcar;
 -- Keep SQL literals and derived string expressions on the same collation as the schema in TiDB.
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 SET FOREIGN_KEY_CHECKS=0;
-DROP TABLE IF EXISTS chat_messages,chat_conversations,order_status_history,payments,order_items,orders,carts,comments,reviews,installment_requests,test_drive_requests,bookings,contacts,services,promotions,news,banners,car_images,car_colors,parts,cars,car_categories,payment_qr_images,settings,app_sessions,password_reset_tokens,auth_login_attempts,auth_reset_attempts,users;
+DROP TABLE IF EXISTS chat_messages,chat_conversations,sepay_bank_transactions,order_status_history,payments,order_items,orders,carts,comments,reviews,installment_requests,test_drive_requests,bookings,contacts,services,promotions,news,banners,car_images,car_colors,parts,cars,car_categories,payment_qr_images,settings,app_sessions,password_reset_tokens,auth_login_attempts,auth_reset_attempts,users;
 SET FOREIGN_KEY_CHECKS=1;
 CREATE TABLE users(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,email VARCHAR(190) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,google_subject VARCHAR(255) NULL,role ENUM('customer','staff','admin') NOT NULL DEFAULT 'customer',is_active TINYINT(1) NOT NULL DEFAULT 1,staff_last_seen DATETIME NULL DEFAULT NULL,auth_version INT UNSIGNED NOT NULL DEFAULT 0,password_change_required TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB;
 CREATE TABLE app_sessions(session_id VARCHAR(128) PRIMARY KEY,session_data MEDIUMBLOB NOT NULL,expires_at DATETIME NOT NULL,INDEX idx_app_sessions_expiry(expires_at)) ENGINE=InnoDB;
@@ -33,6 +33,7 @@ CREATE TABLE orders(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT
 CREATE TABLE order_items(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,car_id BIGINT UNSIGNED NULL,part_id BIGINT UNSIGNED NULL,car_name VARCHAR(150) NOT NULL,quantity SMALLINT UNSIGNED NOT NULL,unit_price BIGINT UNSIGNED NOT NULL,FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,FOREIGN KEY(car_id) REFERENCES cars(id) ON DELETE SET NULL,FOREIGN KEY(part_id) REFERENCES parts(id) ON DELETE SET NULL) ENGINE=InnoDB;
 CREATE TABLE payments(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,provider ENUM('CPAY','SHOWROOM','BANK_TRANSFER','SEPAY') NOT NULL,transaction_code VARCHAR(50) NOT NULL UNIQUE,amount BIGINT UNSIGNED NOT NULL,status ENUM('PENDING','SUCCESS','FAILED','CANCELLED') NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,processed_at DATETIME NULL,INDEX idx_payment_order(order_id),FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE) ENGINE=InnoDB;
 CREATE TABLE order_status_history(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,status VARCHAR(40) NOT NULL,note VARCHAR(255),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE) ENGINE=InnoDB;
+CREATE TABLE sepay_bank_transactions(transaction_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,order_id BIGINT UNSIGNED NULL,account_number VARCHAR(80) NOT NULL DEFAULT '',transfer_amount BIGINT UNSIGNED NOT NULL,reference_code VARCHAR(100) NOT NULL DEFAULT '',transaction_content VARCHAR(500) NOT NULL DEFAULT '',outcome ENUM('MATCHED','UNMATCHED','REJECTED') NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX idx_sepay_bank_order(order_id),FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE comments(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,car_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,content TEXT NOT NULL,status ENUM('PENDING','APPROVED','HIDDEN') DEFAULT 'PENDING',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(car_id) REFERENCES cars(id),FOREIGN KEY(user_id) REFERENCES users(id)) ENGINE=InnoDB;
 CREATE TABLE reviews(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,car_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,rating TINYINT UNSIGNED NOT NULL,content TEXT,approved TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_review_user_car(user_id,car_id),FOREIGN KEY(car_id) REFERENCES cars(id),FOREIGN KEY(user_id) REFERENCES users(id)) ENGINE=InnoDB;
 
@@ -451,7 +452,7 @@ INSERT INTO promotions(title,description,image_url,starts_at,ends_at,is_active)
 SELECT 'Đặt lịch dịch vụ và kiểm tra xe','Đặt lịch để showroom tiếp nhận nhu cầu bảo dưỡng hoặc kiểm tra xe. Hạng mục, chi phí và thời gian thực hiện sẽ được xác nhận sau khi kiểm tra tình trạng xe.','/assets/images/editorial/promo-service.svg','2026-12-10','2027-12-31',1
 WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE title='Đặt lịch dịch vụ và kiểm tra xe');
 
-INSERT INTO settings(setting_key,setting_value) VALUES('qr_fixed_amount_enabled','1')
+INSERT INTO settings(setting_key,setting_value) VALUES('qr_fixed_amount_enabled','0')
 ON DUPLICATE KEY UPDATE setting_value=setting_value;
 
 INSERT INTO banners(title,image_url,link_url,sort_order,is_active)

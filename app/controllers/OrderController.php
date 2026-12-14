@@ -50,14 +50,8 @@ final class OrderController
             }
             $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$orderId, $initial, 'Khởi tạo đơn phụ tùng']);
             if ($method === 'BANK_TRANSFER') {
-                $paymentConfig = payment_config();
-                $qrMode = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key='qr_fixed_amount_enabled'");
-                $qrMode->execute();
-                $fixedAmountEnabled = $qrMode->fetchColumn();
-                if ($fixedAmountEnabled === false) $fixedAmountEnabled = '1';
-                $qrAmount = $fixedAmountEnabled === '1' ? max(1, (int)($paymentConfig['fixed_amount'] ?? 2000)) : $total;
                 $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status) VALUES(?,'BANK_TRANSFER',?,?,'PENDING')")
-                    ->execute([$orderId, 'BT' . strtoupper(bin2hex(random_bytes(5))), $qrAmount]);
+                    ->execute([$orderId, 'BT' . strtoupper(bin2hex(random_bytes(5))), $total]);
             } elseif ($method === 'SEPAY') {
                 $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status) VALUES(?,'SEPAY',?,?,'PENDING')")
                     ->execute([$orderId, $code, $total]);
