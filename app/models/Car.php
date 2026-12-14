@@ -1,5 +1,10 @@
 <?php
 final class Car {
+ public static function featured(int $limit=6): array {
+  $limit=max(1,min(12,$limit));
+  $s=db()->query('SELECT c.id,c.name,c.model,c.trim_name,c.year,c.price,c.image_url,c.brand,c.body_type,cat.name category FROM cars c LEFT JOIN car_categories cat ON cat.id=c.category_id WHERE c.is_active=1 ORDER BY c.brand,c.name,c.price LIMIT '.$limit);
+  return $s->fetchAll();
+ }
  public static function all(string $q='', string $brand='', string $body='', array $filters=[]): array {
   $sql='SELECT c.*, cat.name category FROM cars c LEFT JOIN car_categories cat ON cat.id=c.category_id WHERE c.is_active=1'; $args=[];
   if($q!==''){ $sql.=' AND (c.name LIKE ? OR c.model LIKE ? OR c.trim_name LIKE ? OR c.brand LIKE ? OR c.description LIKE ?)'; $like="%$q%"; array_push($args,$like,$like,$like,$like,$like); }

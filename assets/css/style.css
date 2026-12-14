@@ -2807,3 +2807,52 @@ pre,code,.text-break,.table td,.table th { overflow-wrap:anywhere; }
     .parts-filter { grid-template-columns:minmax(0,1fr); }
     .parts-search,.parts-filter-actions { grid-column:1; }
 }
+
+/* Full-bleed, device-responsive homepage hero. */
+.hero.dealer-hero {
+    width: 100vw;
+    max-width: none;
+    margin-left: calc(50% - 50vw);
+    min-height: clamp(500px, 42vw, 720px);
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    border-radius: 0;
+}
+.dealer-hero-copy {
+    padding-block: clamp(40px, 5vw, 76px);
+    padding-left: max(24px, calc((100vw - 1240px) / 2 + 24px));
+    padding-right: clamp(24px, 4vw, 68px);
+}
+.dealer-hero-visual { min-height: 100%; }
+
+@media (max-width: 767.98px) {
+    .hero.dealer-hero {
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .dealer-hero-copy { padding: 34px 20px 28px; }
+    .dealer-hero h1 { font-size: clamp(35px, 9vw, 48px); }
+    .dealer-hero-copy > p { max-width: 560px; }
+    .dealer-hero-visual {
+        width: 100%;
+        min-height: 0;
+        aspect-ratio: 16 / 9;
+    }
+    .dealer-hero .dealer-hero-visual[data-banner-carousel] { min-height: 0; }
+    .hero-vehicle-label { right: 18px; bottom: 28px; }
+    .hero-vehicle-label strong { font-size: clamp(17px, 5vw, 22px); }
+    .hero-index { top: 15px; right: 16px; }
+}
+
+@media (max-width: 479.98px) {
+    .dealer-hero-copy { padding: 29px 16px 24px; }
+    .dealer-hero h1 { font-size: clamp(32px, 9vw, 40px); }
+    .dealer-hero .hero-actions { flex-wrap: wrap; gap: 10px; }
+    .dealer-hero .hero-actions .btn { padding: 10px 14px; font-size: 13px; }
+    .hero-trust { gap: 8px 12px; }
+    .hero-vehicle-label { right: 14px; bottom: 24px; }
+    .hero-vehicle-label span { font-size: 8px; }
+    .hero-vehicle-label strong { font-size: 16px; }
+    .hero-vehicle-label a { font-size: 10px; }
+    .hero-banner-arrow.is-prev { left: 8px; }
+    .hero-banner-arrow.is-next { right: 8px; }
+}

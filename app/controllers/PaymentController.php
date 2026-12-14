@@ -3,7 +3,37 @@ use SePay\Builders\CheckoutBuilder;
 use SePay\SePayClient;
 
 final class PaymentController {
-  public function transfer(): void { $u=require_login();$id=(int)($_GET['order']??0);$s=db()->prepare("SELECT o.*,p.id payment_id,p.transaction_code,p.amount,p.status payment_attempt FROM orders o JOIN payments p ON p.id=(SELECT MAX(id) FROM payments WHERE order_id=o.id AND provider='BANK_TRANSFER') WHERE o.id=? AND o.user_id=? AND o.payment_method='BANK_TRANSFER'");$s->execute([$id,$u['id']]);$order=$s->fetch();if(!$order){http_response_code(404);render('errors/404');return;}$config=payment_config();$config['fixed_amount']=(int)$order['amount'];$note='DON '.$order['order_code'].' '.$order['buyer_name'];if(function_exists('iconv')){$ascii=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$note);if($ascii!==false)$note=$ascii;}$note=strtoupper(preg_replace('/[^A-Za-z0-9 ]/','',$note));$note=substr(trim(preg_replace('/\s+/',' ',$note)),0,50);$qrBase='https://img.vietqr.io/image/'.rawurlencode($config['bank_code'].'-'.$config['account_number'].'-compact2.png');$qr=$qrBase.'?'.http_build_query(['amount'=>(int)$order['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr]); }
+  public function transfer(): void {
+   $user=require_login();
+   $id=(int)($_GET['order']??0);
+   $s=db()->prepare("SELECT * FROM orders WHERE id=? AND user_id=? AND payment_method='BANK_TRANSFER' LIMIT 1");
+   $s->execute([$id,$user['id']]);
+   $order=$s->fetch();
+   if(!$order){http_response_code(404);render('errors/404');return;}
+
+   $s=db()->prepare("SELECT id payment_id,transaction_code,amount,status payment_attempt FROM payments WHERE order_id=? AND provider='BANK_TRANSFER' ORDER BY id DESC LIMIT 1");
+   $s->execute([$id]);
+   $payment=$s->fetch();
+   if(!$payment){http_response_code(404);render('errors/404');return;}
+   $order=array_merge($order,$payment);
+
+   $config=payment_config();
+   foreach(['bank_code','account_number','account_name'] as $required){
+    if(trim((string)($config[$required]??''))===''){
+     http_response_code(503);
+     render('payments/configuration-error',['orderCode'=>$order['order_code']]);
+     return;
+    }
+   }
+   $config['fixed_amount']=(int)$payment['amount'];
+   $note='DON '.$order['order_code'].' '.$order['buyer_name'];
+   if(function_exists('iconv')){$ascii=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$note);if($ascii!==false)$note=$ascii;}
+   $note=strtoupper((string)preg_replace('/[^A-Za-z0-9 ]/','',$note));
+   $note=substr(trim((string)preg_replace('/\s+/',' ',$note)),0,50);
+   $qrBase='https://img.vietqr.io/image/'.rawurlencode($config['bank_code'].'-'.$config['account_number'].'-compact2.png');
+   $qr=$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);
+   render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr]);
+  }
  public function confirmBankTransfer(): void {
   $u=require_login();
   verify_csrf();

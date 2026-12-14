@@ -5,7 +5,7 @@ $cartCount = array_sum(array_map('intval', $_SESSION['parts_cart'] ?? []));
 $isAdminPage = str_contains(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', '/admin');
 $clearChatStorage = !empty($_SESSION['_clear_chat_storage']);
 unset($_SESSION['_clear_chat_storage']);
-$navCarCategories = class_exists('Car') ? Car::categories() : [];
+$navCarCategories = isset($categories) ? $categories : (class_exists('Car') ? Car::categories() : []);
 $navCarEnergies = class_exists('Car') ? Car::fuelTypes() : [];
 ?>
 <!doctype html>
@@ -18,7 +18,8 @@ $navCarEnergies = class_exists('Car') ? Car::fuelTypes() : [];
     <title><?= e($title ?? 'Showroom Xe | Chọn xe cho hành trình xanh') ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
     <link href="<?= e(url('assets/vendor/bootstrap.min.css?v=' . filemtime(ROOT . '/assets/vendor/bootstrap.min.css'))) ?>" rel="stylesheet">
     <link href="<?= e(url('assets/css/style.css?v=' . filemtime(ROOT . '/assets/css/style.css'))) ?>" rel="stylesheet">
 </head>
@@ -182,8 +183,8 @@ $navCarEnergies = class_exists('Car') ? Car::fuelTypes() : [];
         <p class="chat-privacy-note">Chỉ gửi câu hỏi về xe, phụ tùng và dịch vụ. Không nhập mật khẩu, OTP, mã xác thực hoặc thông tin tài khoản.</p>
     </div>
 
-    <script src="<?= e(url('assets/vendor/bootstrap.bundle.min.js?v=' . filemtime(ROOT . '/assets/vendor/bootstrap.bundle.min.js'))) ?>"></script>
-    <script src="<?= e(url('assets/js/pixel-pet-sprites.js')) ?>"></script>
+    <script src="<?= e(url('assets/vendor/bootstrap.bundle.min.js?v=' . filemtime(ROOT . '/assets/vendor/bootstrap.bundle.min.js'))) ?>" defer></script>
+    <script src="<?= e(url('assets/js/pixel-pet-sprites.js')) ?>" defer></script>
     <script src="<?= e(url('assets/js/app.js?v=' . filemtime(ROOT . '/assets/js/app.js'))) ?>" defer></script>
 </body>
 </html>
