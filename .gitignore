@@ -1,6 +1,9 @@
 /config/gemini.local.php
 /config/google.local.php
 /config/payment.local.php
+/config/sepay.local.php
 /config/database.php
+/config/mail.local.php
+/vendor/
 /.env
 /Showroomcar-backups/

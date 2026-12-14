@@ -60,7 +60,7 @@ $navCarEnergies = class_exists('Car') ? Car::fuelTypes() : [];
                     <a class="header-cart" href="<?= e(url('cart')) ?>" aria-label="Giỏ hàng, <?= (int)$cartCount ?> sản phẩm">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
                         <span class="cart-label">Giỏ hàng</span>
-                        <span class="cart-count"><?= (int)$cartCount ?></span>
+                        <span class="cart-count" data-cart-count><?= (int)$cartCount ?></span>
                     </a>
                 </div>
 
@@ -160,6 +160,10 @@ $navCarEnergies = class_exists('Car') ? Car::fuelTypes() : [];
     </footer>
 
     <div class="scroll-progress" aria-hidden="true"><span></span></div>
+
+    <button class="back-to-top" type="button" aria-label="Lên đầu trang" title="Lên đầu trang" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+    </button>
 
     <div id="chat" class="chat" data-chat-url="<?= e(url('chat')) ?>" data-chat-history-url="<?= e(url('chat/history')) ?>" data-chat-poll-url="<?= e(url('chat/poll')) ?>" data-chat-connect-url="<?= e(url('chat/connect-staff')) ?>">
         <div class="chat-head">

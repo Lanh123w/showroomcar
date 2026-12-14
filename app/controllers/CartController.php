@@ -21,15 +21,37 @@ final class CartController
     public function add(): void
     {
         verify_csrf();
+        $wantsJson = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
         $id = (int)($_POST['part_id'] ?? 0);
         $part = Part::find($id);
-        if (!$part) { flash('Không tìm thấy phụ tùng.', 'danger'); redirect('parts'); }
-        if ((int)$part['stock'] < 1) { flash('Sản phẩm hiện đã hết hàng.', 'warning'); redirect('part?id=' . $id); }
+        if (!$part) {
+            if ($wantsJson) { http_response_code(404); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['error' => 'Không tìm thấy phụ tùng.'], JSON_UNESCAPED_UNICODE); return; }
+            flash('Không tìm thấy phụ tùng.', 'danger');
+            redirect('parts');
+        }
+        if ((int)$part['stock'] < 1) {
+            if ($wantsJson) { http_response_code(409); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['error' => 'Sản phẩm hiện đã hết hàng.'], JSON_UNESCAPED_UNICODE); return; }
+            flash('Sản phẩm hiện đã hết hàng.', 'warning');
+            redirect('part?id=' . $id);
+        }
         $requested = max(1, min(10, (int)($_POST['quantity'] ?? 1)));
         $current = (int)($_SESSION['parts_cart'][$id] ?? 0);
         $_SESSION['parts_cart'][$id] = min(10, (int)$part['stock'], $current + $requested);
+        if ($wantsJson) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'success' => true,
+                'message' => 'Đã thêm phụ tùng vào giỏ hàng.',
+                'quantity' => (int)$_SESSION['parts_cart'][$id],
+                'added' => (int)$_SESSION['parts_cart'][$id] - $current,
+                'cart_count' => array_sum(array_map('intval', $_SESSION['parts_cart'])),
+                'part_name' => (string)$part['name'],
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
         flash('Đã thêm phụ tùng vào giỏ hàng.');
-        redirect('cart');
+        $returnTo = (string)($_POST['return_to'] ?? 'parts');
+        redirect(preg_match('/^part\?id=\d+$/', $returnTo) || $returnTo === 'parts' ? $returnTo : 'parts');
     }
 
     public function update(): void

@@ -28,7 +28,7 @@
                     <?= csrf_field() ?>
                     <label class="visually-hidden" for="buyer-name">Họ và tên</label><input class="form-control" id="buyer-name" name="buyer_name" value="<?= e(current_user()['name']) ?>" placeholder="Họ và tên" required>
                     <label class="visually-hidden" for="buyer-phone">Số điện thoại</label><input class="form-control" id="buyer-phone" name="buyer_phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="0[0-9]{9}" minlength="10" maxlength="10" title="Nhập đúng 10 chữ số, bắt đầu bằng số 0" placeholder="Số điện thoại (10 chữ số)" required>
-                    <label class="visually-hidden" for="payment-method">Phương thức thanh toán</label><select class="form-select" id="payment-method" name="payment_method"><option value="SHOWROOM">Tiền mặt tại showroom</option><option value="BANK_TRANSFER">Chuyển khoản ngân hàng qua QR</option></select>
+                    <label class="visually-hidden" for="payment-method">Phương thức thanh toán</label><select class="form-select" id="payment-method" name="payment_method"><option value="SHOWROOM">Tiền mặt tại showroom</option><option value="BANK_TRANSFER">Chuyển khoản ngân hàng qua QR</option><option value="SEPAY">Thanh toán trực tuyến qua SePay</option></select>
                     <button class="btn btn-primary w-100" type="submit">Đặt mua phụ tùng</button>
                 </form>
             <?php else: ?>

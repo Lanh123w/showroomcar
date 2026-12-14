@@ -1,4 +1,7 @@
 <?php
+use SePay\Builders\CheckoutBuilder;
+use SePay\SePayClient;
+
 final class PaymentController {
   public function transfer(): void { $u=require_login();$id=(int)($_GET['order']??0);$s=db()->prepare("SELECT o.*,p.id payment_id,p.transaction_code,p.amount,p.status payment_attempt FROM orders o JOIN payments p ON p.id=(SELECT MAX(id) FROM payments WHERE order_id=o.id AND provider='BANK_TRANSFER') WHERE o.id=? AND o.user_id=? AND o.payment_method='BANK_TRANSFER'");$s->execute([$id,$u['id']]);$order=$s->fetch();if(!$order){http_response_code(404);render('errors/404');return;}$config=payment_config();$config['fixed_amount']=(int)$order['amount'];$note='DON '.$order['order_code'].' '.$order['buyer_name'];if(function_exists('iconv')){$ascii=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$note);if($ascii!==false)$note=$ascii;}$note=strtoupper(preg_replace('/[^A-Za-z0-9 ]/','',$note));$note=substr(trim(preg_replace('/\s+/',' ',$note)),0,50);$qrBase='https://img.vietqr.io/image/'.rawurlencode($config['bank_code'].'-'.$config['account_number'].'-compact2.png');$qr=$qrBase.'?'.http_build_query(['amount'=>(int)$order['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr]); }
  public function confirmBankTransfer(): void {
@@ -32,6 +35,117 @@ final class PaymentController {
   }
   redirect('bank-transfer?order='.$id);
  }
+ public function sepayCheckout(): void {
+  $user=require_login();
+  $id=(int)($_GET['order']??0);
+  $s=db()->prepare("SELECT id,order_code,total_amount,order_status,payment_status,payment_method FROM orders WHERE id=? AND user_id=? LIMIT 1");
+  $s->execute([$id,$user['id']]);
+  $order=$s->fetch();
+  if(!$order||$order['payment_method']!=='SEPAY'||$order['payment_status']==='PAID') {flash('Không tìm thấy đơn SePay đang chờ thanh toán.','warning');redirect('orders');}
+  $path=ROOT.'/config/sepay.local.php';
+  $config=require (is_file($path)?$path:ROOT.'/config/sepay.example.php');
+  $merchant=trim((string)($config['merchant_id']??''));
+  $secret=trim((string)($config['merchant_secret_key']??''));
+  $environment=(string)($config['environment']??'sandbox');
+  if($merchant===''||$secret===''||!in_array($environment,['sandbox','production'],true)) {flash('Chưa cấu hình thông tin SePay. Hãy điền config/sepay.local.php.','danger');redirect('orders');}
+  try{
+   $client=new SePayClient($merchant,$secret,$environment);
+   $base=rtrim((string)(getenv('APP_URL')?:($config['app_url']??'http://localhost'.APP_BASE)),'/');
+   $returnUrl=$base.'/sepay/return?order='.(int)$order['id'];
+   $checkout=CheckoutBuilder::make()->currency('VND')->orderAmount((int)$order['total_amount'])->operation('PURCHASE')
+    ->orderInvoiceNumber((string)$order['order_code'])->orderDescription('Don phu kien '.$order['order_code'])
+    ->customerId((string)$user['id'])->successUrl($returnUrl.'&result=success')
+    ->errorUrl($returnUrl.'&result=error')->cancelUrl($returnUrl.'&result=cancel')->build();
+   $fields=$client->checkout()->generateFormFields($checkout);
+   render('payments/sepay-checkout',['fields'=>$fields,'checkoutUrl'=>$client->checkout()->getCheckoutUrl($environment)]);
+  }catch(Throwable $error){error_log('SePay checkout initialization failed: '.$error->getMessage());flash('Không khởi tạo được thanh toán SePay. Kiểm tra cấu hình và thử lại.','danger');redirect('orders');}
+ }
+ public function sepayReturn(): void {
+  $user=require_login();
+  $id=(int)($_GET['order']??0);
+  $s=db()->prepare('SELECT payment_status FROM orders WHERE id=? AND user_id=? LIMIT 1');
+  $s->execute([$id,$user['id']]);
+  $status=$s->fetchColumn();
+  if($status===false){flash('Không tìm thấy đơn hàng.','warning');redirect('orders');}
+  flash($status==='PAID'?'SePay đã xác nhận thanh toán thành công.':'Đang chờ SePay xác nhận thanh toán. Nếu bạn đã thanh toán, trạng thái sẽ tự cập nhật sau khi nhận IPN.',$status==='PAID'?'success':'warning');
+  redirect('orders');
+ }
+ public function sepayIpn(): void {
+  header('Content-Type: application/json; charset=utf-8');
+  $configPath=ROOT.'/config/sepay.local.php';
+  $config=require (is_file($configPath)?$configPath:ROOT.'/config/sepay.example.php');
+  $secret=trim((string)($config['ipn_secret_key']??''));
+  $provided=(string)($_SERVER['HTTP_X_SECRET_KEY']??'');
+  if($secret===''||!hash_equals($secret,$provided)){$this->ipnResponse(401,['success'=>false,'error'=>'unauthorized']);}
+  $data=json_decode((string)file_get_contents('php://input'),true);
+  if(!is_array($data)||!is_array($data['order']??null)||!is_array($data['transaction']??null)){$this->ipnResponse(400,['success'=>false,'error'=>'invalid_payload']);}
+  if(($data['notification_type']??'')!=='ORDER_PAID'){$this->ipnResponse(200,['success'=>true,'ignored'=>true]);}
+  $invoice=trim((string)($data['order']['order_invoice_number']??''));
+  $currency=strtoupper((string)($data['order']['order_currency']??''));
+  $orderStatus=strtoupper((string)($data['order']['order_status']??''));
+  $transactionStatus=strtoupper((string)($data['transaction']['transaction_status']??''));
+  $orderAmount=(int)round((float)($data['order']['order_amount']??0));
+  $transactionAmount=(int)round((float)($data['transaction']['transaction_amount']??0));
+  if($invoice===''||$currency!=='VND'||$orderStatus!=='CAPTURED'||$transactionStatus!=='APPROVED'||$orderAmount<1||$transactionAmount!==$orderAmount){$this->ipnResponse(400,['success'=>false,'error'=>'payment_not_valid']);}
+
+  $pdo=db();
+  $pdo->beginTransaction();
+  $paidOrderId=null;
+  try{
+   $s=$pdo->prepare("SELECT id,total_amount,order_status,payment_status,payment_method FROM orders WHERE order_code=? FOR UPDATE");
+   $s->execute([$invoice]);
+   $order=$s->fetch();
+   if(!$order){$pdo->rollBack();$this->ipnResponse(404,['success'=>false,'error'=>'order_not_found']);}
+   if($order['payment_status']==='PAID'){$pdo->commit();$this->ipnResponse(200,['success'=>true,'duplicate'=>true]);}
+   if($order['payment_method']!=='SEPAY'||(int)$order['total_amount']!==$orderAmount||$order['order_status']!=='PENDING_PAYMENT'||$order['payment_status']!=='UNPAID'){
+    $pdo->rollBack();$this->ipnResponse(400,['success'=>false,'error'=>'order_amount_or_status_mismatch']);
+   }
+   $s=$pdo->prepare("SELECT id FROM payments WHERE order_id=? AND provider='SEPAY' AND status='PENDING' ORDER BY id DESC LIMIT 1 FOR UPDATE");
+   $s->execute([(int)$order['id']]);
+   $paymentId=$s->fetchColumn();
+   if(!$paymentId){$pdo->rollBack();$this->ipnResponse(404,['success'=>false,'error'=>'payment_not_found']);}
+   $pdo->prepare("UPDATE payments SET status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([(int)$paymentId]);
+   $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([(int)$order['id']]);
+   $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'PENDING_CONFIRMATION','SePay IPN xác nhận thanh toán thành công']);
+   $paidOrderId=(int)$order['id'];
+   $pdo->commit();
+  }catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();error_log('SePay IPN processing failed: '.$error->getMessage());$this->ipnResponse(500,['success'=>false,'error'=>'processing_failed']);}
+  try{OrderReceiptMailer::sendPaidOrder($paidOrderId);}catch(Throwable $mailError){error_log('SePay paid-order receipt email failed: '.$mailError->getMessage());}
+  $this->ipnResponse(200,['success'=>true]);
+ }
+ private function ipnResponse(int $status,array $body): never {http_response_code($status);echo json_encode($body,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
  public function show(): void { $u=require_login();$id=(int)($_GET['order']??0);$s=db()->prepare('SELECT o.*,p.id payment_id,p.transaction_code,p.amount,p.status payment_attempt FROM orders o JOIN payments p ON p.id=(SELECT MAX(id) FROM payments WHERE order_id=o.id) WHERE o.id=? AND o.user_id=?');$s->execute([$id,$u['id']]);$order=$s->fetch();if(!$order){http_response_code(404);render('errors/404');return;}render('payments/cpay',['order'=>$order]); }
- public function result(): void { $u=require_login();verify_csrf();$pdo=db();$pdo->beginTransaction();try{$s=$pdo->prepare('SELECT o.*,p.id payment_id,p.status payment_status FROM orders o JOIN payments p ON p.id=? AND p.order_id=o.id WHERE o.id=? AND o.user_id=? FOR UPDATE');$s->execute([(int)($_POST['payment_id']??0),(int)($_POST['order_id']??0),$u['id']]);$o=$s->fetch();if(!$o)throw new RuntimeException('Không tìm thấy giao dịch.');if($o['payment_status']!=='PENDING'||$o['order_status']!=='PENDING_PAYMENT')throw new RuntimeException('Giao dịch đã được xử lý.');$result=$_POST['result']??'failed';$status=$result==='success'?'SUCCESS':($result==='cancel'?'CANCELLED':'FAILED');$pdo->prepare('UPDATE payments SET status=?,processed_at=NOW() WHERE id=? AND status="PENDING"')->execute([$status,$o['payment_id']]);if($status==='SUCCESS'){$pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([$o['id']]);$pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$o['id'],'PENDING_CONFIRMATION','CPay thanh toán thành công']);}$pdo->commit();flash($status==='SUCCESS'?'Thanh toán CPay thành công.':'Giao dịch '.$status.'. Bạn có thể thử lại từ danh sách đơn.',$status==='SUCCESS'?'success':'warning');redirect('orders');}catch(Throwable $e){$pdo->rollBack();flash($e->getMessage(),'danger');redirect('orders');} }
+ public function result(): void {
+  $u=require_login();
+  verify_csrf();
+  $pdo=db();
+  $pdo->beginTransaction();
+  $paidOrderId=null;
+  try {
+   $s=$pdo->prepare('SELECT o.*,p.id payment_id,p.status payment_status FROM orders o JOIN payments p ON p.id=? AND p.order_id=o.id WHERE o.id=? AND o.user_id=? FOR UPDATE');
+   $s->execute([(int)($_POST['payment_id']??0),(int)($_POST['order_id']??0),$u['id']]);
+   $o=$s->fetch();
+   if(!$o)throw new RuntimeException('Không tìm thấy giao dịch.');
+   if($o['payment_status']!=='PENDING'||$o['order_status']!=='PENDING_PAYMENT')throw new RuntimeException('Giao dịch đã được xử lý.');
+   $result=$_POST['result']??'failed';
+   $status=$result==='success'?'SUCCESS':($result==='cancel'?'CANCELLED':'FAILED');
+   $pdo->prepare('UPDATE payments SET status=?,processed_at=NOW() WHERE id=? AND status="PENDING"')->execute([$status,$o['payment_id']]);
+   if($status==='SUCCESS'){
+    $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([$o['id']]);
+    $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$o['id'],'PENDING_CONFIRMATION','CPay thanh toán thành công']);
+    $paidOrderId=(int)$o['id'];
+   }
+   $pdo->commit();
+   $emailFailed=false;
+   if($paidOrderId!==null){try{OrderReceiptMailer::sendPaidOrder($paidOrderId);}catch(Throwable $mailError){$emailFailed=true;error_log('Paid-order receipt email failed: '.$mailError->getMessage());}}
+   $message=$status==='SUCCESS'?'Thanh toán CPay thành công.'.($emailFailed?' Chưa gửi được email biên nhận; vui lòng liên hệ showroom.':' Biên nhận đã được gửi qua email.'):'Giao dịch '.$status.'. Bạn có thể thử lại từ danh sách đơn.';
+   flash($message,$status==='SUCCESS'?'success':'warning');
+   redirect('orders');
+  } catch(Throwable $e) {
+   if($pdo->inTransaction())$pdo->rollBack();
+   flash($e->getMessage(),'danger');
+   redirect('orders');
+  }
+ }
+
 }

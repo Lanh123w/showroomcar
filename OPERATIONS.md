@@ -46,20 +46,41 @@ Vercel không giữ file ghi vào ổ đĩa ứng dụng giữa các instance/de
 
 ## Email khôi phục mật khẩu
 
-Trang quên mật khẩu trả lời giống nhau dù email có tồn tại hay không. Liên kết ngẫu nhiên chỉ dùng một lần, hết hạn sau 60 phút và mật khẩu đặt lại thu hồi các phiên đăng nhập cũ. Cần cấu hình mail transport của PHP (`mail()`) và biến `MAIL_FROM`; production cần đặt `APP_URL` HTTPS để liên kết trong email trỏ đúng tên miền. Nếu máy chủ mail chưa cấu hình, ứng dụng vẫn không tiết lộ tài khoản nhưng không thể gửi thư.
+Trang quên mật khẩu trả lời giống nhau dù email có tồn tại hay không. Liên kết ngẫu nhiên chỉ dùng một lần, hết hạn sau 60 phút và mật khẩu đặt lại thu hồi các phiên đăng nhập cũ. Email được gửi qua SMTP bằng PHPMailer; XAMPP không cần cài mail server cục bộ.
+
+### XAMPP local với Gmail
+
+1. Chạy `composer install` ở thư mục dự án để cài PHPMailer (nếu chưa có thư mục `vendor`).
+2. Mở `config/mail.local.php` và điền `username` là địa chỉ Gmail gửi thư, `password` là App Password, và `from_email` là địa chỉ Gmail đó. Không dùng mật khẩu đăng nhập Google. Mã tự bỏ khoảng trắng được Google chèn vào App Password.
+3. Giữ `host=smtp.gmail.com`, `port=587`, `encryption=tls`; đặt `APP_URL=http://localhost/Showroomcar` nếu môi trường PHP có biến này. Khi không đặt `APP_URL`, luồng khôi phục tự tạo URL local.
+4. Thử chức năng **Quên mật khẩu** bằng một hộp thư mà bạn có thể kiểm tra. Nếu gửi thất bại, xem PHP/Apache error log; ứng dụng vẫn trả lời chung để không tiết lộ email đăng ký.
+
+`config/mail.local.php` bị Git bỏ qua và chỉ dành cho máy local. Không commit App Password hoặc đăng nó vào chat. Nếu đã lộ, xóa App Password đó trong Google Account và tạo một cái mới.
+
+### Môi trường triển khai
+
+Đặt biến môi trường `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` và `MAIL_TIMEOUT` theo SMTP provider; biến mẫu nằm trong `.env.example`. Đặt `APP_URL` là URL HTTPS công khai chính xác để liên kết đặt lại mật khẩu trỏ về website. Với Gmail dùng `smtp.gmail.com`, port `587`, encryption `tls`; cấu hình Gmail cần tài khoản bật xác minh 2 bước và App Password. Không dùng OAuth Client Secret để gửi SMTP.
 
 ## Đăng nhập bằng Google
 
 1. Tạo OAuth Client ID loại **Web application** trong Google Cloud Console và cấu hình màn hình đồng ý OAuth.
 2. Thêm Authorized redirect URI chính xác: `http://localhost/Showroomcar/auth/google/callback` cho XAMPP local. Production cần dùng callback HTTPS theo đúng `APP_URL`; scheme, host, đường dẫn và dấu `/` cuối phải khớp chính xác.
 3. Tạo `config/google.local.php` (file này bị Git bỏ qua) theo mẫu `config/google.example.php`, rồi điền `client_id` và `client_secret`. Không đặt secret trong JavaScript hoặc commit lên Git.
-4. Bật PHP cURL và áp dụng `database/migrations_google_oauth_20261211.sql` một lần cho database đang chạy. Cài mới qua `database/build_setup.php` sẽ tự thêm migration vào `database/setup.sql` và `database/showroomcar_full.sql`.
+4. Bật PHP cURL. File `database/showroomcar_full.sql` đã gồm schema OAuth cho cài đặt mới. Không nhập file cài mới lên database đang có dữ liệu; nếu database cũ chưa có OAuth, nâng cấp schema theo phiên bản ứng dụng trước đó hoặc sao lưu rồi lập kế hoạch migration riêng.
 
 Luồng đăng nhập dùng OAuth phía máy chủ với scope `openid email profile`, kiểm tra `state`, xác minh email qua endpoint userinfo của Google và lưu `sub` làm định danh Google bền vững. Tài khoản hiện có chỉ được liên kết khi email đã xác minh trùng khớp; quyền vai trò không thay đổi. Tài khoản bị khóa không thể đăng nhập.
 
 ## Triển khai migration bảo mật
 
-Với database đang chạy, áp dụng một lần `database/migrations_account_security_20261210.sql` bằng tài khoản quản trị database. Database cài mới có migration này trong `database/setup.sql` sau khi chạy `E:\Dev\Xampp\php\php.exe database\build_setup.php`.
+File `database/showroomcar_full.sql` đã gồm schema bảo mật hiện tại cho cài đặt mới. Với database đang chạy, không dùng file cài mới để nâng cấp vì nó xóa các bảng ứng dụng.
+
+Giới hạn đăng nhập lưu số lần nhập sai theo email và địa chỉ IP. Sau 5 lần sai trong 15 phút, đăng nhập bị khóa 5 phút; sau khi hết khóa, bộ đếm được làm mới. Với database đang chạy, áp dụng `database/migrations_login_rate_limit_20261214.sql` nếu chưa có bảng `auth_login_attempts`.
+
+## SePay IPN
+
+Tạo `config/sepay.local.php` theo `config/sepay.example.php`, điền Merchant ID và Merchant Secret Key của Sandbox cùng **IPN Secret Key** đã đặt trong cấu hình IPN SePay; đây là hai loại khóa riêng. Đặt `app_url` thành URL HTTPS công khai của tunnel kèm `/Showroomcar` khi thử local. Form đặt hàng có lựa chọn SePay Sandbox, còn QR chuyển khoản ngân hàng cũ vẫn hoạt động độc lập. SePay checkout/IPN yêu cầu ứng dụng chạy Composer dependencies (`composer install`).
+
+Endpoint IPN là `POST /Showroomcar/sepay/ipn`. Để SePay gọi máy local, mở tunnel HTTPS tới XAMPP rồi nhập URL công khai kết thúc bằng `/Showroomcar/sepay/ipn` vào SePay, chọn xác thực Secret Key và dùng cùng IPN Secret Key với file cấu hình local. Endpoint chỉ đánh dấu PAID khi mã hóa đơn khớp `orders.order_code`, trạng thái giao dịch thành công và số tiền bằng tổng đơn. URL tunnel cũng phải được đặt trong `app_url` để URL checkout/return trỏ về đúng ứng dụng. Với database hiện có, chạy `database/migrations_sepay_gateway_20261214.sql` một lần.
 
 ## Ảnh và API
 

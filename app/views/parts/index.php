@@ -1,7 +1,7 @@
 <section class="parts-page" aria-labelledby="parts-title">
     <header class="parts-heading">
         <div><span class="site-kicker">Phụ tùng & phụ kiện theo xe</span><h1 id="parts-title">Tìm đúng phụ tùng cho xe của bạn</h1><p>Tra cứu sản phẩm theo tên, mã hàng, hãng xe và dòng xe. Kết quả cập nhật ngay khi bạn nhập.</p></div>
-        <a class="parts-cart-link" href="<?= e(url('cart')) ?>"><span aria-hidden="true">🛒</span> Giỏ phụ tùng <b><?= (int)array_sum(array_map('intval', $_SESSION['parts_cart'] ?? [])) ?></b></a>
+        <a class="parts-cart-link" href="<?= e(url('cart')) ?>"><span aria-hidden="true">🛒</span> Giỏ phụ tùng <b data-cart-count><?= (int)array_sum(array_map('intval', $_SESSION['parts_cart'] ?? [])) ?></b></a>
     </header>
     <form class="parts-filter" method="get" action="<?= e(url('parts')) ?>" data-parts-live-search="<?= e(url('parts/search')) ?>" role="search">
         <div class="parts-search"><label for="parts-q">Từ khóa</label><input class="form-control" id="parts-q" name="q" value="<?= e($filters['q']) ?>" placeholder="Tên linh kiện, mã hàng hoặc dòng xe"></div>

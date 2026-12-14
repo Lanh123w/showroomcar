@@ -1,26 +1,20 @@
 # Showroom xe
 
-Ứng dụng showroom PHP MVC chạy trên PHP 8.2+, Apache và MySQL/MariaDB. Catalog mẫu gồm 18 xe Ford và Toyota; ảnh ngoại thất chính được lưu cục bộ trong `assets/images` để trang vẫn hiển thị khi website hãng thay đổi đường dẫn.
+Ứng dụng showroom PHP MVC chạy trên PHP 8.2+, Apache và MySQL/MariaDB. Catalog có nhiều hãng xe và phụ tùng; ảnh tĩnh được lưu trong `assets/images`.
 
 ## Chạy mới trên XAMPP
 
 1. Đặt dự án tại `htdocs/Showroomcar`, bật Apache và MySQL.
-2. Mở phpMyAdmin (`http://localhost/phpmyadmin`), chọn **Import**, rồi nhập `database/setup.sql`.
+2. Mở phpMyAdmin (`http://localhost/phpmyadmin`), chọn **Import**, rồi nhập `database/showroomcar_full.sql`.
 3. Mở `http://localhost/Showroomcar/`.
 
-`database/setup.sql` tạo database `showroomcar`, các bảng chức năng và dữ liệu demo. File này dành cho cài đặt mới; chạy lại sẽ tạo lại các bảng và xóa dữ liệu bên trong database `showroomcar`. Kết nối mặc định trong `config/database.php` là `127.0.0.1`, user `root`, mật khẩu trống theo XAMPP cục bộ. Nếu máy dùng thông tin khác, sửa file cấu hình này.
+`database/showroomcar_full.sql` tạo database `showroomcar`, các bảng chức năng và dữ liệu demo. File này dành cho cài đặt mới; chạy lại sẽ tạo lại các bảng và xóa dữ liệu bên trong database `showroomcar`. Kết nối mặc định trong `config/database.php` là `127.0.0.1`, user `root`, mật khẩu trống theo XAMPP cục bộ. Nếu máy dùng thông tin khác, sửa file cấu hình này.
 
 Tài khoản quản trị demo: `admin@ford.local` / `password`. Đây là tài khoản mẫu với mật khẩu công khai, chỉ dùng trên máy local; hãy đổi mật khẩu trước khi đưa website lên môi trường có người truy cập.
 
-## Tạo lại file SQL tổng hợp
+## Cơ sở dữ liệu
 
-Sau khi chỉnh schema, dữ liệu mẫu hoặc catalog bổ sung, chạy lệnh dưới đây để tạo lại cả `database/setup.sql` và `database/showroomcar_full.sql`:
-
-```powershell
-E:\Dev\Xampp\php\php.exe database\build_setup.php
-```
-
-Thao tác này tạo lại `database/setup.sql` từ `schema.sql`, `seed.sql` và danh sách xe bổ sung. Ảnh xe được lưu trong `assets/images/cars` và `assets/images/ford-uploads`.
+`database/showroomcar_full.sql` là file SQL duy nhất cần để cài mới. File này gộp schema, dữ liệu mẫu, xe, phụ tùng, banner, nội dung, OAuth và cấu hình phiên. Có thể nhập trực tiếp vào MySQL/MariaDB hoặc TiDB Cloud. Đây là file cài mới: nó tạo lại các bảng ứng dụng và sẽ xóa dữ liệu cũ trong các bảng đó.
 
 ## Chức năng
 
@@ -35,8 +29,7 @@ Giá trong dữ liệu demo chỉ mang tính tham khảo. Giá bán và trang b�
 ## Danh mục phụ tùng
 
 - Danh mục tại `/parts` có lọc từ khóa, hãng xe, dòng xe, nhóm linh kiện, khoảng giá, tình trạng kho và sắp xếp.
-- Chạy một lần `E:\Dev\Xampp\php\php.exe database\migrate_parts.php` để thêm bảng phụ tùng vào database đang dùng. Lệnh này thêm dữ liệu mẫu cho các dòng xe đã có.
-- Khi cài database mới, chạy `database\build_setup.php` trước rồi import `database\setup.sql` như hướng dẫn cài đặt.
+- File SQL tổng hợp đã có bảng và dữ liệu phụ tùng. Với database đang chạy, không import đè file cài mới vì thao tác đó sẽ xóa dữ liệu hiện có.
 - Xe chỉ dùng để xem thông tin; giỏ hàng và checkout xử lý phụ tùng. Ảnh sản phẩm minh họa theo nhóm linh kiện; cần xác nhận đúng mã theo số VIN/phiên bản trước khi giao.
 ## Quản trị phụ tùng
 

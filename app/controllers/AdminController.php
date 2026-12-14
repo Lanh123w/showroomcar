@@ -61,6 +61,47 @@ final class AdminController {
  public function settingsSave(): void { require_admin();verify_csrf();$qrEnabled=($_POST['qr_fixed_amount_enabled']??'1')==='1'?'1':'0';db()->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['qr_fixed_amount_enabled',$qrEnabled]);$keys=$_POST['setting_key']??[];$values=$_POST['setting_value']??[];$s=db()->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)');foreach($keys as $i=>$key){$key=trim((string)$key);$value=trim((string)($values[$i]??''));if($key!==''&&preg_match('/^[a-z0-9_-]{2,100}$/i',$key))$s->execute([$key,$value]);}flash('Đã lưu cấu hình showroom.');redirect('admin/settings'); }
  public function users(): void { require_admin();$q=trim((string)($_GET['q']??''));$sql="SELECT id,name,email,role,is_active,created_at FROM users WHERE role='customer'";$args=[];if($q!==''){$sql.=' AND (name LIKE ? OR email LIKE ?)';$like="%$q%";$args=[$like,$like];}$sql.=' ORDER BY created_at DESC';$s=db()->prepare($sql);$s->execute($args);render('admin/users',['users'=>$s->fetchAll(),'q'=>$q]); }
  public function userToggle(): void { require_admin();verify_csrf();db()->prepare("UPDATE users SET is_active=IF(is_active=1,0,1) WHERE id=? AND role='customer'")->execute([(int)($_POST['id']??0)]);flash('Đã cập nhật trạng thái tài khoản khách hàng.');redirect('admin/users'); }
+ public function orderStatusWithReceipt(): void {
+  require_admin();verify_csrf();
+  $status=(string)($_POST['status']??'');$id=(int)($_POST['id']??0);
+  if(!in_array($status,self::ORDER_STATUSES,true)){flash('Trạng thái đơn hàng không hợp lệ.','danger');redirect('admin/orders');}
+  $pdo=db();$pdo->beginTransaction();$sendReceipt=false;
+  try {
+   $s=$pdo->prepare('SELECT order_status,payment_status,payment_method,total_amount FROM orders WHERE id=? FOR UPDATE');$s->execute([$id]);$order=$s->fetch();
+   if(!$order)throw new RuntimeException('Không tìm thấy đơn hàng.');
+   $old=(string)$order['order_status'];
+   if($old==='CANCELLED'&&$status!=='CANCELLED')throw new RuntimeException('Đơn đã hủy là trạng thái cuối cùng.');
+   if($old==='COMPLETED'&&$status==='CANCELLED')throw new RuntimeException('Không thể hủy đơn đã hoàn tất.');
+   if($old!=='CANCELLED'&&$status==='CANCELLED'){
+    $items=$pdo->prepare('SELECT car_id,quantity FROM order_items WHERE order_id=? AND car_id IS NOT NULL');$items->execute([$id]);
+    foreach($items->fetchAll() as $item)$pdo->prepare('UPDATE cars SET stock=stock+? WHERE id=?')->execute([$item['quantity'],$item['car_id']]);
+    $parts=$pdo->prepare('SELECT part_id,quantity FROM order_items WHERE order_id=? AND part_id IS NOT NULL');$parts->execute([$id]);
+    foreach($parts->fetchAll() as $part)$pdo->prepare('UPDATE parts SET stock=stock+? WHERE id=?')->execute([$part['quantity'],$part['part_id']]);
+   }
+   if($old!==$status){
+    $pdo->prepare('UPDATE orders SET order_status=? WHERE id=?')->execute([$status,$id]);
+    $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$id,$status,trim((string)($_POST['note']??'Cập nhật bởi quản trị viên'))]);
+   }
+   // Advancing to confirmed or fulfillment means staff has verified receipt of payment.
+   if(in_array($status,['CONFIRMED','PROCESSING','COMPLETED'],true)&&$order['payment_status']!=='PAID'){
+    $provider=in_array($order['payment_method'],['CPAY','BANK_TRANSFER','SEPAY','SHOWROOM'],true)?$order['payment_method']:'SHOWROOM';
+    $s=$pdo->prepare('SELECT id FROM payments WHERE order_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');$s->execute([$id]);$paymentId=$s->fetchColumn();
+    if($paymentId)$pdo->prepare("UPDATE payments SET provider=?,amount=?,status='SUCCESS',processed_at=NOW() WHERE id=?")->execute([$provider,(int)$order['total_amount'],$paymentId]);
+    else $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status,processed_at) VALUES(?,?,?,?, 'SUCCESS', NOW())")->execute([$id,$provider,'ADM'.strtoupper(bin2hex(random_bytes(8))),(int)$order['total_amount']]);
+    $pdo->prepare("UPDATE orders SET payment_status='PAID' WHERE id=?")->execute([$id]);
+    $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$id,'PAYMENT_PAID','Xác nhận thanh toán cùng lúc cập nhật trạng thái đơn']);
+    $sendReceipt=true;
+   }
+   $pdo->commit();
+   if($sendReceipt){
+    try{OrderReceiptMailer::sendPaidOrder($id);flash('Đã cập nhật trạng thái, xác nhận thanh toán và gửi biên nhận qua email.','success');}
+    catch(Throwable $mailError){error_log('Paid-order receipt email failed: '.$mailError->getMessage());flash('Đã cập nhật trạng thái và xác nhận thanh toán nhưng email chưa gửi được. Hãy kiểm tra cấu hình SMTP.','warning');}
+   } else flash('Đã cập nhật trạng thái đơn hàng.');
+  } catch(Throwable $e) {
+   if($pdo->inTransaction())$pdo->rollBack();flash($e->getMessage(),'danger');
+  }
+  redirect('admin/order?id='.$id);
+ }
  public function feedback(): void { require_admin();$reviews=db()->query('SELECT r.*,u.name customer,c.name car_name FROM reviews r JOIN users u ON u.id=r.user_id JOIN cars c ON c.id=r.car_id ORDER BY r.created_at DESC')->fetchAll();$comments=db()->query('SELECT cm.*,u.name customer,c.name car_name FROM comments cm JOIN users u ON u.id=cm.user_id JOIN cars c ON c.id=cm.car_id ORDER BY cm.created_at DESC')->fetchAll();render('admin/feedback',['reviews'=>$reviews,'comments'=>$comments]); }
  public function feedbackSave(): void { require_admin();verify_csrf();$kind=(string)($_POST['kind']??'');$id=(int)($_POST['id']??0);$status=(string)($_POST['status']??'');if($kind==='review'&&in_array($status,['APPROVED','HIDDEN'],true))db()->prepare('UPDATE reviews SET approved=? WHERE id=?')->execute([$status==='APPROVED'?1:0,$id]);elseif($kind==='comment'&&in_array($status,['APPROVED','HIDDEN','PENDING'],true))db()->prepare('UPDATE comments SET status=? WHERE id=?')->execute([$status,$id]);else{flash('Trạng thái phản hồi không hợp lệ.','danger');redirect('admin/feedback');}flash('Đã cập nhật duyệt phản hồi.');redirect('admin/feedback'); }
 }

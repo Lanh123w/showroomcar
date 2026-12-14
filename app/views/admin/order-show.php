@@ -134,6 +134,7 @@
             <h2 class="h5">
                 Cập nhật trạng thái
             </h2>
+            <p class="small text-secondary">Khi chọn “Đã xác nhận” hoặc trạng thái xử lý tiếp theo, thao tác này cũng xác nhận đã nhận thanh toán và gửi biên nhận tới email khách hàng.</p>
             <form method="post" action="<?= e(url('admin/orders/status')) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= (int)$order['id'] ?>">

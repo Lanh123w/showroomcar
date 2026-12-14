@@ -143,12 +143,17 @@ final class AuthController
         }
         $key = hash('sha256', $email);
         $ipKey = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
-        $attempt = db()->prepare('SELECT attempts,locked_until FROM auth_login_attempts WHERE email_hash=? AND ip_hash=?');
+        $attempt = db()->prepare('SELECT attempts,locked_until,GREATEST(0,TIMESTAMPDIFF(SECOND,NOW(),locked_until)) remaining_seconds FROM auth_login_attempts WHERE email_hash=? AND ip_hash=?');
         $attempt->execute([$key, $ipKey]);
         $state = $attempt->fetch();
         if ($state && $state['locked_until'] && strtotime($state['locked_until']) > time()) {
-            flash('Đăng nhập tạm khóa do thử sai nhiều lần. Hãy thử lại sau 15 phút.', 'warning');
+            $seconds = max(1, (int)$state['remaining_seconds']);
+            $wait = $seconds >= 60 ? ceil($seconds / 60) . ' phút' : $seconds . ' giây';
+            flash('Đăng nhập tạm khóa do nhập sai quá nhiều lần. Vui lòng thử lại sau ' . $wait . '.', 'warning');
             redirect('login');
+        }
+        if ($state && $state['locked_until'] && strtotime($state['locked_until']) <= time()) {
+            db()->prepare('DELETE FROM auth_login_attempts WHERE email_hash=? AND ip_hash=?')->execute([$key, $ipKey]);
         }
 
         $s = db()->prepare('SELECT id,name,email,password_hash,role,is_active,auth_version,password_change_required FROM users WHERE email=?');
@@ -234,10 +239,14 @@ final class AuthController
                 $baseParts = parse_url($baseUrl);
                 if ($baseParts && in_array(strtolower((string)($baseParts['scheme'] ?? '')), ['http','https'], true) && !empty($baseParts['host']) && !isset($baseParts['user']) && !isset($baseParts['pass'])) {
                     $link = $baseUrl . '/reset-password?token=' . rawurlencode($token);
-                    $from = filter_var((string)getenv('MAIL_FROM'), FILTER_VALIDATE_EMAIL) ?: 'no-reply@showroomxe.local';
-                    $headers = "From: {$from}\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-                    if (!@mail($email, 'Đặt lại mật khẩu Showroom Xe', "Mở liên kết sau để đặt mật khẩu mới (có hiệu lực 60 phút):\n\n{$link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.", $headers)) {
-                        error_log('Password reset email could not be delivered; configure PHP mail transport.');
+                    try {
+                        Mailer::send(
+                            $email,
+                            'Đặt lại mật khẩu Showroom Xe',
+                            "Xin chào,\n\nBạn vừa yêu cầu đặt lại mật khẩu. Mở liên kết sau trong vòng 60 phút để tạo mật khẩu mới:\n\n{$link}\n\nNếu bạn không yêu cầu thao tác này, hãy bỏ qua email. Tài khoản của bạn vẫn an toàn."
+                        );
+                    } catch (Throwable $error) {
+                        error_log('Password reset email could not be delivered: ' . $error->getMessage());
                     }
                 }
             }
@@ -295,16 +304,23 @@ final class AuthController
             setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
         }
         session_destroy();
-        redirect('');
+        redirect('login');
     }
 
     private function loginFailed(string $email, ?string $emailKey = null, ?string $ipKey = null): never
     {
         if ($emailKey === null) $emailKey = hash('sha256', $email);
         if ($ipKey === null) $ipKey = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
-        db()->prepare('INSERT INTO auth_login_attempts(email_hash,ip_hash,attempts,window_started,locked_until) VALUES(?,?,1,NOW(),NULL) ON DUPLICATE KEY UPDATE attempts=IF(window_started<DATE_SUB(NOW(),INTERVAL 15 MINUTE),1,attempts+1),locked_until=IF(window_started<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NULL,IF(attempts>=5,DATE_ADD(NOW(),INTERVAL 15 MINUTE),locked_until)),window_started=IF(window_started<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started)')
+        db()->prepare('INSERT INTO auth_login_attempts(email_hash,ip_hash,attempts,window_started,locked_until) VALUES(?,?,1,NOW(),NULL) ON DUPLICATE KEY UPDATE locked_until=IF(window_started<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NULL,IF(attempts>=4,DATE_ADD(NOW(),INTERVAL 5 MINUTE),locked_until)),attempts=IF(window_started<DATE_SUB(NOW(),INTERVAL 15 MINUTE),1,attempts+1),window_started=IF(window_started<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started)')
             ->execute([$emailKey, $ipKey]);
-        flash('Email hoặc mật khẩu không đúng. Nếu thử sai 5 lần, đăng nhập sẽ tạm khóa 15 phút.', 'danger');
+        $state = db()->prepare('SELECT attempts FROM auth_login_attempts WHERE email_hash=? AND ip_hash=?');
+        $state->execute([$emailKey, $ipKey]);
+        $attempts = (int)$state->fetchColumn();
+        if ($attempts >= 5) {
+            flash('Bạn đã nhập sai 5 lần. Đăng nhập tạm khóa trong 5 phút.', 'danger');
+        } else {
+            flash('Email hoặc mật khẩu không đúng. Bạn còn ' . (5 - $attempts) . ' lần thử trước khi bị khóa 5 phút.', 'danger');
+        }
         redirect('login');
     }
 

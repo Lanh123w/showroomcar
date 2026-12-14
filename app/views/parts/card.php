@@ -10,10 +10,12 @@
         <div class="part-card-bottom"><strong class="part-price"><?= money($part['price']) ?></strong><span class="part-stock <?= (int)$part['stock'] > 0 ? 'in-stock' : 'out-stock' ?>"><?= (int)$part['stock'] > 0 ? 'Còn hàng' : 'Tạm hết hàng' ?></span></div>
         <div class="part-actions">
             <a class="btn btn-outline-dark" href="<?= e(url('part?id=' . (int)$part['id'])) ?>">Chi tiết</a>
-            <form method="post" action="<?= e(url('cart/add')) ?>">
+            <form method="post" action="<?= e(url('cart/add')) ?>" data-cart-add>
                 <?= csrf_field() ?>
                 <input type="hidden" name="part_id" value="<?= (int)$part['id'] ?>">
+                <input type="hidden" name="return_to" value="parts">
                 <button class="btn btn-primary" type="submit" <?= (int)$part['stock'] < 1 ? 'disabled' : '' ?>>Thêm vào giỏ</button>
+                <span class="cart-add-status visually-hidden" aria-live="polite"></span>
             </form>
         </div>
     </div>

@@ -36,8 +36,9 @@ final class OrderController
             }
 
             $code = 'SP' . date('ymd') . strtoupper(bin2hex(random_bytes(3)));
-            $method = ($_POST['payment_method'] ?? '') === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : 'SHOWROOM';
-            $initial = $method === 'BANK_TRANSFER' ? 'PENDING_PAYMENT' : 'PENDING_CONFIRMATION';
+            $requestedMethod = (string)($_POST['payment_method'] ?? '');
+            $method = in_array($requestedMethod, ['BANK_TRANSFER', 'SEPAY'], true) ? $requestedMethod : 'SHOWROOM';
+            $initial = in_array($method, ['BANK_TRANSFER', 'SEPAY'], true) ? 'PENDING_PAYMENT' : 'PENDING_CONFIRMATION';
             $statement = $pdo->prepare("INSERT INTO orders(user_id,order_code,total_amount,order_status,payment_status,payment_method,buyer_name,buyer_phone) VALUES(?,?,?,?,'UNPAID',?,?,?)");
             $statement->execute([$user['id'], $code, $total, $initial, $method, $buyerName, $buyerPhone]);
             $orderId = (int)$pdo->lastInsertId();
@@ -57,10 +58,13 @@ final class OrderController
                 $qrAmount = $fixedAmountEnabled === '1' ? max(1, (int)($paymentConfig['fixed_amount'] ?? 2000)) : $total;
                 $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status) VALUES(?,'BANK_TRANSFER',?,?,'PENDING')")
                     ->execute([$orderId, 'BT' . strtoupper(bin2hex(random_bytes(5))), $qrAmount]);
+            } elseif ($method === 'SEPAY') {
+                $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status) VALUES(?,'SEPAY',?,?,'PENDING')")
+                    ->execute([$orderId, $code, $total]);
             }
             $pdo->commit();
             $_SESSION['parts_cart'] = [];
-            redirect($method === 'BANK_TRANSFER' ? 'bank-transfer?order=' . $orderId : 'orders');
+            redirect($method === 'BANK_TRANSFER' ? 'bank-transfer?order=' . $orderId : ($method === 'SEPAY' ? 'sepay/checkout?order=' . $orderId : 'orders'));
         } catch (Throwable $error) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             flash($error->getMessage(), 'danger');

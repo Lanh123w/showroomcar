@@ -34,6 +34,78 @@
         });
     });
 
+    const animatePartIntoCart = (form) => {
+        if (reducedMotion) return;
+        const source = form.closest('.part-card')?.querySelector('.part-image img')
+            || form.closest('.part-detail')?.querySelector('.part-detail-image img');
+        const count = document.querySelector('.parts-cart-link');
+        const headerCart = document.querySelector('.header-cart');
+        const countRect = count?.getBoundingClientRect();
+        const countVisible = countRect && countRect.bottom > 0 && countRect.top < window.innerHeight;
+        const target = countVisible ? count : headerCart;
+        if (!source || !target || typeof source.animate !== 'function') return;
+
+        const from = source.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        const flyer = source.cloneNode(false);
+        Object.assign(flyer.style, {
+            position: 'fixed', left: `${from.left}px`, top: `${from.top}px`,
+            width: `${from.width}px`, height: `${from.height}px`, maxWidth: 'none',
+            margin: '0', objectFit: 'cover', borderRadius: '12px',
+            zIndex: '2000', pointerEvents: 'none', transformOrigin: 'center center',
+            boxShadow: '0 12px 30px rgba(16,39,58,.28)',
+        });
+        document.body.append(flyer);
+        const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+        const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+        const animation = flyer.animate([
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: `translate(${dx * .45}px, ${dy * .45}px) scale(.52)`, opacity: .9, offset: .62 },
+            { transform: `translate(${dx}px, ${dy}px) scale(.08)`, opacity: .15 },
+        ], { duration: 640, easing: 'cubic-bezier(.2,.72,.25,1)', fill: 'forwards' });
+        animation.onfinish = () => flyer.remove();
+        animation.oncancel = () => flyer.remove();
+        target.classList.add('cart-arrival');
+        window.setTimeout(() => target.classList.remove('cart-arrival'), 520);
+    };
+
+    document.addEventListener('submit', async (event) => {
+        const form = event.target.closest('form[data-cart-add]');
+        if (!form) return;
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        const status = form.querySelector('.cart-add-status');
+        if (button?.disabled) return;
+        const originalText = button?.textContent || '';
+        if (button) button.disabled = true;
+        if (status) status.textContent = 'Đang thêm vào giỏ hàng…';
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Không thể thêm sản phẩm vào giỏ.');
+            document.querySelectorAll('[data-cart-count]').forEach((badge) => { badge.textContent = String(data.cart_count); });
+            const headerCart = document.querySelector('.header-cart');
+            if (headerCart) headerCart.setAttribute('aria-label', `Giỏ hàng, ${data.cart_count} sản phẩm`);
+            animatePartIntoCart(form);
+            if (button) {
+                button.textContent = 'Đã thêm ✓';
+                button.classList.add('is-added');
+                window.setTimeout(() => { button.textContent = originalText; button.classList.remove('is-added'); }, 1300);
+            }
+            if (status) status.textContent = `${data.part_name} đã được thêm vào giỏ. Tổng số lượng: ${data.cart_count}.`;
+        } catch (error) {
+            if (status) status.textContent = error.message || 'Không thể thêm sản phẩm vào giỏ.';
+            else window.alert(error.message || 'Không thể thêm sản phẩm vào giỏ.');
+        } finally {
+            if (button) button.disabled = false;
+        }
+    });
+
     document.querySelectorAll('[data-banner-carousel]').forEach((carousel) => {
         const slides = [...carousel.querySelectorAll('[data-banner-slide]')];
         if (slides.length < 2) return;
@@ -117,19 +189,33 @@
     }
 
     const progress = document.querySelector('.scroll-progress span');
+    const backToTop = document.querySelector('.back-to-top');
+    const updateScrollControls = () => {
+        if (backToTop) backToTop.hidden = window.scrollY < 320;
+        if (!progress) return;
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const percentage = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
+        progress.style.width = `${Math.min(100, percentage)}%`;
+    };
+    if (backToTop) {
+        backToTop.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        });
+    }
     if (progress) {
         let progressFrame = 0;
         const updateProgress = () => {
             if (progressFrame) return;
             progressFrame = window.requestAnimationFrame(() => {
-                const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-                const percentage = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
-                progress.style.width = `${Math.min(100, percentage)}%`;
+                updateScrollControls();
                 progressFrame = 0;
             });
         };
         window.addEventListener('scroll', updateProgress, { passive: true });
         updateProgress();
+    } else if (backToTop) {
+        window.addEventListener('scroll', updateScrollControls, { passive: true });
+        updateScrollControls();
     }
 
     document.querySelectorAll('.car-card').forEach((card) => {

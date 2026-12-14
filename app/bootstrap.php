@@ -14,6 +14,7 @@ if (getenv('APP_FORCE_HTTPS') === '1' && !$isSecureRequest) {
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 define('ROOT', dirname(__DIR__));
 define('APP_BASE', rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/'));
+if (is_file(ROOT . '/vendor/autoload.php')) require_once ROOT . '/vendor/autoload.php';
 spl_autoload_register(function(string $class): void { foreach (['app/controllers/','app/models/','app/core/'] as $dir) { $f=ROOT.'/'.$dir.$class.'.php'; if (is_file($f)) require $f; } });
 require ROOT.'/app/core/helpers.php';
 Database::configure(require (is_file(ROOT.'/config/database.php')?ROOT.'/config/database.php':ROOT.'/config/database.example.php'));

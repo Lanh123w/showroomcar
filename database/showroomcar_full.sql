@@ -1,11 +1,13 @@
--- Showroomcar full install SQL generated from schema, seeds, and migrations.
--- Import into a local/empty install only: schema.sql recreates application tables.
--- This is a project seed, not a backup of live customer accounts, chats, or orders.
+-- Showroomcar full install SQL: current tables, demo catalog, and required seed data.
+-- Import only into a new/empty database. This script DROPS and recreates app tables.
+-- It does not contain live customer accounts, chats, carts, or orders.
 
 CREATE DATABASE IF NOT EXISTS showroomcar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE showroomcar;
+-- Keep SQL literals and derived string expressions on the same collation as the schema in TiDB.
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 SET FOREIGN_KEY_CHECKS=0;
-DROP TABLE IF EXISTS order_status_history,payments,order_items,orders,carts,comments,reviews,installment_requests,test_drive_requests,bookings,contacts,services,promotions,news,banners,car_images,car_colors,parts,cars,car_categories,settings,app_sessions,users;
+DROP TABLE IF EXISTS chat_messages,chat_conversations,order_status_history,payments,order_items,orders,carts,comments,reviews,installment_requests,test_drive_requests,bookings,contacts,services,promotions,news,banners,car_images,car_colors,parts,cars,car_categories,settings,app_sessions,password_reset_tokens,auth_login_attempts,auth_reset_attempts,users;
 SET FOREIGN_KEY_CHECKS=1;
 CREATE TABLE users(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,email VARCHAR(190) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,google_subject VARCHAR(255) NULL,role ENUM('customer','staff','admin') NOT NULL DEFAULT 'customer',is_active TINYINT(1) NOT NULL DEFAULT 1,staff_last_seen DATETIME NULL DEFAULT NULL,auth_version INT UNSIGNED NOT NULL DEFAULT 0,password_change_required TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB;
 CREATE TABLE app_sessions(session_id VARCHAR(128) PRIMARY KEY,session_data MEDIUMBLOB NOT NULL,expires_at DATETIME NOT NULL,INDEX idx_app_sessions_expiry(expires_at)) ENGINE=InnoDB;
@@ -28,7 +30,7 @@ CREATE TABLE installment_requests(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 CREATE TABLE carts(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL UNIQUE,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB;
 CREATE TABLE orders(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,order_code VARCHAR(32) NOT NULL UNIQUE,total_amount BIGINT UNSIGNED NOT NULL,order_status VARCHAR(40) NOT NULL,payment_status VARCHAR(30) NOT NULL,payment_method VARCHAR(20) NOT NULL,buyer_name VARCHAR(120) NOT NULL,buyer_phone VARCHAR(30) NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_order_status(order_status),INDEX idx_order_created(created_at),FOREIGN KEY(user_id) REFERENCES users(id)) ENGINE=InnoDB;
 CREATE TABLE order_items(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,car_id BIGINT UNSIGNED NULL,part_id BIGINT UNSIGNED NULL,car_name VARCHAR(150) NOT NULL,quantity SMALLINT UNSIGNED NOT NULL,unit_price BIGINT UNSIGNED NOT NULL,FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,FOREIGN KEY(car_id) REFERENCES cars(id) ON DELETE SET NULL,FOREIGN KEY(part_id) REFERENCES parts(id) ON DELETE SET NULL) ENGINE=InnoDB;
-CREATE TABLE payments(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,provider ENUM('CPAY','SHOWROOM','BANK_TRANSFER') NOT NULL,transaction_code VARCHAR(50) NOT NULL UNIQUE,amount BIGINT UNSIGNED NOT NULL,status ENUM('PENDING','SUCCESS','FAILED','CANCELLED') NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,processed_at DATETIME NULL,INDEX idx_payment_order(order_id),FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE) ENGINE=InnoDB;
+CREATE TABLE payments(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,provider ENUM('CPAY','SHOWROOM','BANK_TRANSFER','SEPAY') NOT NULL,transaction_code VARCHAR(50) NOT NULL UNIQUE,amount BIGINT UNSIGNED NOT NULL,status ENUM('PENDING','SUCCESS','FAILED','CANCELLED') NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,processed_at DATETIME NULL,INDEX idx_payment_order(order_id),FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE) ENGINE=InnoDB;
 CREATE TABLE order_status_history(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_id BIGINT UNSIGNED NOT NULL,status VARCHAR(40) NOT NULL,note VARCHAR(255),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE) ENGINE=InnoDB;
 CREATE TABLE comments(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,car_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,content TEXT NOT NULL,status ENUM('PENDING','APPROVED','HIDDEN') DEFAULT 'PENDING',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(car_id) REFERENCES cars(id),FOREIGN KEY(user_id) REFERENCES users(id)) ENGINE=InnoDB;
 CREATE TABLE reviews(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,car_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,rating TINYINT UNSIGNED NOT NULL,content TEXT,approved TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_review_user_car(user_id,car_id),FOREIGN KEY(car_id) REFERENCES cars(id),FOREIGN KEY(user_id) REFERENCES users(id)) ENGINE=InnoDB;
@@ -112,7 +114,10 @@ FROM (
  SELECT 1,'Toyota','SUV','Toyota Corolla Cross 1.8G','Corolla Cross','1.8G',820000000,3,5,'Xăng','1.8L','CVT','Cầu trước','/assets/images/cars/toyota-corolla-cross.jpg','https://www.toyota.com.vn/Resources/Images/7054000DB27AE53A9F582470A6AEB19B.png','SUV đô thị 5 chỗ, phiên bản 1.8G. Giá và trang bị tham khảo theo cấu hình mẫu.','Ngoại thất Toyota Corolla Cross.','Nội thất cùng dòng Corolla Cross.','Toyota Safety Sense tùy cấu hình.','https://www.toyota.com.vn/corolla-cross' UNION ALL
  SELECT 3,'Toyota','Sedan','Toyota Vios 1.5E-MT','Vios','1.5E-MT',458000000,4,5,'Xăng','1.5L','Số sàn 5 cấp','Cầu trước','/assets/images/cars/toyota-vios.png','https://www.toyota.com.vn/Resources/Images/EA8A4E51986F9C9FF23EB1A61DF3ACBD.png','Sedan 5 chỗ gọn gàng cho di chuyển hằng ngày.','Ngoại thất Toyota Vios.','Nội thất cùng dòng Toyota Vios.','Trang bị an toàn tùy phiên bản.','https://www.toyota.com.vn/vios'
 ) x
-WHERE NOT EXISTS (SELECT 1 FROM cars existing WHERE existing.name=x.name);
+WHERE NOT EXISTS (
+    SELECT 1 FROM cars existing
+    WHERE CAST(existing.name AS BINARY) = CAST(x.name AS BINARY)
+);
 
 -- Fill gallery entries for every active car from OEM images of its exact model line.
 INSERT INTO car_images(car_id,image_type,image_url,alt_text,sort_order)
@@ -147,6 +152,7 @@ CROSS JOIN (
 
 -- Refresh line-level exterior/interior galleries using Toyota dealer editorial photos
 -- and Ford Vietnam product-gallery assets. Existing hero images stay in place.
+DROP TEMPORARY TABLE IF EXISTS car_gallery_import;
 CREATE TEMPORARY TABLE car_gallery_import (
     brand VARCHAR(80) NOT NULL,
     model VARCHAR(100) NOT NULL,
@@ -155,7 +161,7 @@ CREATE TEMPORARY TABLE car_gallery_import (
     alt_text VARCHAR(220) NOT NULL,
     sort_order SMALLINT NOT NULL,
     INDEX idx_gallery_import (brand,model,image_type,sort_order)
-) ENGINE=Memory;
+) ENGINE=Memory DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO car_gallery_import(brand,model,image_type,image_url,alt_text,sort_order) VALUES
 ('Toyota','Hilux','EXTERIOR','/assets/images/cars/gallery/toyota-hilux-exterior-oem-1.jpg','Hilux thế hệ mới góc trước',10),
@@ -225,14 +231,26 @@ DROP TEMPORARY TABLE car_gallery_import;
 -- Add distinct EV and hybrid model lines with model-specific local galleries.
 INSERT IGNORE INTO car_categories(name,slug) VALUES ('Hatchback','hatchback');
 
+DROP TEMPORARY TABLE IF EXISTS electrified_catalog_import;
 CREATE TEMPORARY TABLE electrified_catalog_import (
-  brand VARCHAR(80) NOT NULL, body_type VARCHAR(30) NOT NULL, name VARCHAR(150) NOT NULL,
-  model VARCHAR(100) NOT NULL, trim_name VARCHAR(100) NOT NULL, price BIGINT UNSIGNED NOT NULL,
-  stock INT UNSIGNED NOT NULL, seat_count TINYINT UNSIGNED NOT NULL, fuel_type VARCHAR(50) NOT NULL,
-  engine VARCHAR(100) NOT NULL, transmission VARCHAR(100) NOT NULL, drivetrain VARCHAR(50) NOT NULL,
-  exterior_a VARCHAR(500) NOT NULL, exterior_b VARCHAR(500) NOT NULL,
-  interior_a VARCHAR(500) NOT NULL, interior_b VARCHAR(500) NOT NULL, official_url VARCHAR(500) NOT NULL
-);
+  brand VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  body_type VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  name VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  model VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  trim_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  price BIGINT UNSIGNED NOT NULL,
+  stock INT UNSIGNED NOT NULL,
+  seat_count TINYINT UNSIGNED NOT NULL,
+  fuel_type VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  engine VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  transmission VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  drivetrain VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  exterior_a VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  exterior_b VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  interior_a VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  interior_b VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  official_url VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO electrified_catalog_import VALUES
 ('VinFast','SUV','VinFast VF 3 Eco','VF 3','Eco',285000000,3,4,'Điện','Mô-tơ điện 30 kW','Tự động','Cầu sau','/assets/images/cars/gallery/electrified/vf3-ext-front.webp','/assets/images/cars/gallery/electrified/vf3-ext-rear.webp','/assets/images/cars/gallery/electrified/vf3-int-cockpit.webp','/assets/images/cars/gallery/electrified/vf3-int-cockpit.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf3'),
 ('VinFast','SUV','VinFast VF 5 Plus','VF 5','Plus',496000000,3,5,'Điện','Mô-tơ điện','Tự động','Cầu trước','/assets/images/cars/gallery/electrified/vf5-ext-a.webp','/assets/images/cars/gallery/electrified/vf5-ext-b.webp','/assets/images/cars/gallery/electrified/vf5-int-a.webp','/assets/images/cars/gallery/electrified/vf5-int-b.webp','https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf5'),
@@ -251,12 +269,18 @@ SELECT cc.id,x.brand,x.body_type,x.name,x.model,x.trim_name,2026,x.price,x.stock
  CONCAT('Ảnh ngoại thất ',x.name,' lấy từ thư viện hình ảnh của hãng.'),
  CONCAT('Ảnh nội thất ',x.name,' lấy từ thư viện hình ảnh của hãng.'),
  'Trang bị an toàn tùy phiên bản và thị trường.',x.official_url,1
-FROM electrified_catalog_import x JOIN car_categories cc ON cc.name=x.body_type
-WHERE NOT EXISTS (SELECT 1 FROM cars c WHERE c.name=x.name);
+FROM electrified_catalog_import x JOIN car_categories cc
+  ON CAST(cc.name AS BINARY) = CAST(x.body_type AS BINARY)
+WHERE NOT EXISTS (
+  SELECT 1 FROM cars c
+  WHERE CAST(c.name AS BINARY) = CAST(x.name AS BINARY)
+);
 
 INSERT INTO car_images(car_id,image_type,image_url,alt_text,sort_order)
 SELECT c.id,g.image_type,g.image_url,g.alt_text,g.sort_order
-FROM electrified_catalog_import x JOIN cars c ON c.name=x.name AND c.brand=x.brand
+FROM electrified_catalog_import x JOIN cars c
+  ON CAST(c.name AS BINARY) = CAST(x.name AS BINARY)
+ AND CAST(c.brand AS BINARY) = CAST(x.brand AS BINARY)
 CROSS JOIN (
  SELECT 'VinFast VF 3 Eco' name,'EXTERIOR' image_type,'/assets/images/cars/gallery/electrified/vf3-ext-front.webp' image_url,'VinFast VF 3 ngoại thất phía trước' alt_text,1 sort_order UNION ALL
  SELECT 'VinFast VF 3 Eco','EXTERIOR','/assets/images/cars/gallery/electrified/vf3-ext-rear.webp','VinFast VF 3 ngoại thất phía sau',2 UNION ALL
@@ -268,19 +292,24 @@ CROSS JOIN (
  SELECT 'BYD Dolphin','EXTERIOR','/assets/images/cars/gallery/electrified/dolphin-ext-a.jpg','BYD Dolphin ngoại thất',1 UNION ALL SELECT 'BYD Dolphin','EXTERIOR','/assets/images/cars/gallery/electrified/dolphin-ext-b.jpg','BYD Dolphin góc ngoại thất khác',2 UNION ALL SELECT 'BYD Dolphin','INTERIOR','/assets/images/cars/gallery/electrified/dolphin-int-a.jpg','Khoang lái BYD Dolphin',3 UNION ALL SELECT 'BYD Dolphin','INTERIOR','/assets/images/cars/gallery/electrified/dolphin-int-b.jpg','Hàng ghế sau BYD Dolphin',4 UNION ALL
  SELECT 'BYD Atto 3 Standard Range','EXTERIOR','/assets/images/cars/gallery/electrified/atto3-ext-a.jpg','BYD Atto 3 ngoại thất',1 UNION ALL SELECT 'BYD Atto 3 Standard Range','EXTERIOR','/assets/images/cars/gallery/electrified/atto3-ext-b.jpg','BYD Atto 3 góc ngoại thất khác',2 UNION ALL SELECT 'BYD Atto 3 Standard Range','INTERIOR','/assets/images/cars/gallery/electrified/atto3-int-a.jpg','Khoang lái BYD Atto 3',3 UNION ALL SELECT 'BYD Atto 3 Standard Range','INTERIOR','/assets/images/cars/gallery/electrified/atto3-int-b.jpg','Chi tiết nội thất BYD Atto 3',4 UNION ALL
  SELECT 'BYD Sealion 6 Premium DM-i','EXTERIOR','/assets/images/cars/gallery/electrified/sealion6-ext-a.jpg','BYD Sealion 6 ngoại thất',1) g
-WHERE g.name=c.name AND NOT EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id=c.id AND ci.image_url=g.image_url);
+WHERE CAST(g.name AS BINARY) = CAST(c.name AS BINARY)
+  AND NOT EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id=c.id AND ci.image_url=g.image_url);
 
 INSERT INTO car_images(car_id,image_type,image_url,alt_text,sort_order)
 SELECT c.id,g.image_type,g.image_url,g.alt_text,g.sort_order
-FROM electrified_catalog_import x JOIN cars c ON c.name=x.name AND c.brand=x.brand
+FROM electrified_catalog_import x JOIN cars c
+  ON CAST(c.name AS BINARY) = CAST(x.name AS BINARY)
+ AND CAST(c.brand AS BINARY) = CAST(x.brand AS BINARY)
 CROSS JOIN (
  SELECT 'BYD Sealion 6 Premium DM-i' name,'EXTERIOR' image_type,'/assets/images/cars/gallery/electrified/sealion6-ext-b.jpg' image_url,'BYD Sealion 6 phía sau' alt_text,2 sort_order UNION ALL SELECT 'BYD Sealion 6 Premium DM-i','INTERIOR','/assets/images/cars/gallery/electrified/sealion6-int-a.jpg','Khoang lái BYD Sealion 6',3 UNION ALL SELECT 'BYD Sealion 6 Premium DM-i','INTERIOR','/assets/images/cars/gallery/electrified/sealion6-int-b.jpg','Chi tiết nội thất BYD Sealion 6',4 UNION ALL
  SELECT 'Hyundai IONIQ 5 Exclusive','EXTERIOR','/assets/images/cars/gallery/electrified/ioniq5-ext-a.jpg','Hyundai IONIQ 5 ngoại thất',1 UNION ALL SELECT 'Hyundai IONIQ 5 Exclusive','EXTERIOR','/assets/images/cars/gallery/electrified/ioniq5-ext-b.jpg','Hyundai IONIQ 5 góc ngoại thất khác',2 UNION ALL SELECT 'Hyundai IONIQ 5 Exclusive','INTERIOR','/assets/images/cars/gallery/electrified/ioniq5-int-a.jpg','Khoang nội thất Hyundai IONIQ 5',3 UNION ALL SELECT 'Hyundai IONIQ 5 Exclusive','INTERIOR','/assets/images/cars/gallery/electrified/ioniq5-int-b.jpg','Không gian nội thất Hyundai IONIQ 5',4 UNION ALL
  SELECT 'Kia Sorento HEV Signature AWD','EXTERIOR','/assets/images/cars/gallery/electrified/sorento-ext-a.webp','Kia Sorento HEV ngoại thất',1 UNION ALL SELECT 'Kia Sorento HEV Signature AWD','EXTERIOR','/assets/images/cars/gallery/electrified/sorento-ext-b.webp','Kia Sorento HEV góc ngoại thất khác',2 UNION ALL SELECT 'Kia Sorento HEV Signature AWD','INTERIOR','/assets/images/cars/gallery/electrified/sorento-int-a.webp','Khoang nội thất Kia Sorento HEV',3 UNION ALL SELECT 'Kia Sorento HEV Signature AWD','INTERIOR','/assets/images/cars/gallery/electrified/sorento-int-b.webp','Màn hình nội thất Kia Sorento HEV',4
-) g ON g.name=c.name
+) g ON CAST(g.name AS BINARY) = CAST(c.name AS BINARY)
 WHERE NOT EXISTS (SELECT 1 FROM car_images ci WHERE ci.car_id=c.id AND ci.image_url=g.image_url);
 
-UPDATE cars c JOIN electrified_catalog_import x ON x.name=c.name AND x.brand=c.brand
+UPDATE cars c JOIN electrified_catalog_import x
+  ON CAST(x.name AS BINARY) = CAST(c.name AS BINARY)
+ AND CAST(x.brand AS BINARY) = CAST(c.brand AS BINARY)
 SET c.image_url=x.exterior_a,c.interior_image_url=x.interior_a;
 DROP TEMPORARY TABLE electrified_catalog_import;
 
@@ -402,7 +431,7 @@ CROSS JOIN (
 ) t
 WHERE v.is_electric=0 OR t.code NOT IN ('OILFILTER','AIRFILTER','SPARKPLUG');
 
-ALTER TABLE payments MODIFY provider ENUM('CPAY','SHOWROOM','BANK_TRANSFER') NOT NULL;
+ALTER TABLE payments MODIFY provider ENUM('CPAY','SHOWROOM','BANK_TRANSFER','SEPAY') NOT NULL;
 
 -- Evergreen showroom guides and campaign cards with bundled local illustrations.
 INSERT IGNORE INTO news(title,slug,content,image_url) VALUES
@@ -492,4 +521,3 @@ CREATE TABLE IF NOT EXISTS app_sessions(
     expires_at DATETIME NOT NULL,
     INDEX idx_app_sessions_expiry(expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
