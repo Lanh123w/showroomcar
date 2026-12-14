@@ -6,7 +6,7 @@ $isAdminPage = str_contains(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PAT
 $clearChatStorage = !empty($_SESSION['_clear_chat_storage']);
 unset($_SESSION['_clear_chat_storage']);
 $navCarCategories = isset($categories) ? $categories : (class_exists('Car') ? Car::categories() : []);
-$navCarEnergies = class_exists('Car') ? Car::fuelTypes() : [];
+$navCarEnergies = isset($navCarEnergies) ? $navCarEnergies : (class_exists('Car') ? Car::fuelTypes() : []);
 ?>
 <!doctype html>
 <html lang="vi">
