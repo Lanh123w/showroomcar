@@ -18,14 +18,16 @@ final class PaymentController {
    $order=array_merge($order,$payment);
 
    $config=payment_config();
+   $canGenerateQr=true;
+   foreach(['bank_code','account_number','account_name'] as $required){
+    if(trim((string)($config[$required]??''))==='')$canGenerateQr=false;
+   }
    $hasUploadedQr=false;
    try{$hasUploadedQr=(bool)db()->query('SELECT 1 FROM payment_qr_images WHERE id=1')->fetchColumn();}catch(PDOException $e){}
-   foreach(['bank_code','account_number','account_name'] as $required){
-    if(trim((string)($config[$required]??''))===''&&!$hasUploadedQr){
+   if(!$canGenerateQr&&!$hasUploadedQr){
      http_response_code(503);
      render('payments/configuration-error',['orderCode'=>$order['order_code']]);
      return;
-    }
    }
    $config['fixed_amount']=(int)$payment['amount'];
    $note='DON '.$order['order_code'].' '.$order['buyer_name'];
@@ -33,8 +35,9 @@ final class PaymentController {
    $note=strtoupper((string)preg_replace('/[^A-Za-z0-9 ]/','',$note));
    $note=substr(trim((string)preg_replace('/\s+/',' ',$note)),0,50);
    $qrBase='https://img.vietqr.io/image/'.rawurlencode(($config['bank_code']??'').'-'.($config['account_number']??'').'-compact2.png');
-   $qr=$hasUploadedQr?url('payment/qr-image'):$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);
-   render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr,'hasUploadedQr'=>$hasUploadedQr]);
+   $useUploadedQr=!$canGenerateQr&&$hasUploadedQr;
+   $qr=$useUploadedQr?url('payment/qr-image'):$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);
+   render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr,'hasUploadedQr'=>$useUploadedQr]);
   }
  public function qrImage(): void {
   try{$row=db()->query('SELECT mime_type,image_data FROM payment_qr_images WHERE id=1')->fetch();}catch(PDOException $e){$row=false;}
