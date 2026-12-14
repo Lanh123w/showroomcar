@@ -7,7 +7,7 @@ final class AuthController
     {
         $config = $this->googleConfig();
         if ($config['client_id'] === '' || $config['client_secret'] === '') {
-            flash('Đăng nhập Google chưa được cấu hình. Hãy điền Client ID và Client Secret trong config/google.local.php.', 'warning');
+            flash('Google Login chưa được cấu hình trên website này. Trên Vercel, thêm GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và APP_URL trong Project Settings → Environment Variables, sau đó tạo deployment mới. Redirect URI trong Google Cloud phải là https://<domain>/auth/google/callback.', 'warning');
             redirect('login');
         }
         $state = bin2hex(random_bytes(32));
