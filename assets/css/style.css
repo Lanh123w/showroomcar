@@ -2521,6 +2521,11 @@ h1,h2,h3,h4,.display-serif { color:#10273a; font-weight:700; letter-spacing:-.04
 .hero-banner-dots button.is-active{width:25px;border-radius:8px;background:#fff;}
 .hero-banner-dots button:focus-visible,.hero-banner-arrow:focus-visible{outline:3px solid #e0ac62;outline-offset:3px;}
 .admin-banner-thumb{width:150px;height:78px;object-fit:cover;border-radius:8px;background:#eef1f3;}
+.admin-banner-sort-table tbody tr{transition:background-color .15s ease,opacity .15s ease;}
+.admin-banner-sort-table tbody tr[draggable="true"]{cursor:grab;}
+.admin-banner-sort-table tbody tr.is-dragging{opacity:.45;background:#eaf1f5;}
+.banner-drag-handle{display:inline-grid;place-items:center;width:34px;height:38px;color:#718392;font-size:19px;cursor:grab;user-select:none;}
+.admin-banner-sort-table tbody tr:active .banner-drag-handle{cursor:grabbing;}
 .admin-banner-preview{width:min(100%,380px);max-height:180px;object-fit:cover;border-radius:8px;}
 @media(max-width:767.98px){.dealer-hero-visual[data-banner-carousel]{min-height:270px;}.hero-banner-arrow{width:36px;height:36px;font-size:23px;}.hero-banner-arrow.is-prev{left:10px;}.hero-banner-arrow.is-next{right:10px;}.hero-banner-dots{bottom:12px;}.admin-banner-thumb{width:100px;height:64px;}}
 @media(prefers-reduced-motion:reduce){.hero-banner-slide,.hero-banner-arrow,.hero-banner-dots button{transition:none;}}
