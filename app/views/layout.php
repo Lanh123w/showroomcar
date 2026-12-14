@@ -5,8 +5,9 @@ $cartCount = array_sum(array_map('intval', $_SESSION['parts_cart'] ?? []));
 $isAdminPage = str_contains(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', '/admin');
 $clearChatStorage = !empty($_SESSION['_clear_chat_storage']);
 unset($_SESSION['_clear_chat_storage']);
-$navCarCategories = isset($categories) ? $categories : (class_exists('Car') ? Car::categories() : []);
-$navCarEnergies = isset($navCarEnergies) ? $navCarEnergies : (class_exists('Car') ? Car::fuelTypes() : []);
+$hasCarFilters = isset($fuelTypes) || isset($selectedBody) || isset($selectedCategory) || !empty($isHomePage);
+$navCarCategories = $hasCarFilters && isset($categories) ? $categories : (class_exists('Car') ? Car::categories() : []);
+$navCarEnergies = isset($navCarEnergies) ? $navCarEnergies : (isset($fuelTypes) ? $fuelTypes : (class_exists('Car') ? Car::fuelTypes() : []));
 ?>
 <!doctype html>
 <html lang="vi">
