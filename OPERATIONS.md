@@ -38,6 +38,8 @@ Trong Vercel → Project → Settings → Environment Variables, thêm các bi�
 | `DB_SSL_VERIFY` | `1` |
 | `DB_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` |
 
+Để bật chatbot AI như trên local, thêm `GEMINI_API_KEY` với API key lấy từ Google AI Studio. Có thể đặt thêm `GEMINI_MODEL` để dùng cùng model đã khai báo trong `config/gemini.local.php`; nếu bỏ qua, ứng dụng dùng model mặc định trong `config/gemini.example.php`. Chỉ lưu key trong Environment Variables trên Vercel, không commit file `gemini.local.php`.
+
 Nếu website bật các chức năng tương ứng, thêm `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `PAYMENT_BANK_CODE`, `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_ACCOUNT_NAME` và `PAYMENT_FIXED_AMOUNT`. Callback OAuth production là `https://<domain>/auth/google/callback`; thêm đúng URI này trong Google Cloud. Tài khoản TiDB nên là user riêng, chỉ có quyền trên database ứng dụng, không dùng root.
 
 Đặt secret OAuth, Gemini, mail và thanh toán trong Environment Variables tương ứng hoặc cấu hình riêng; không đưa file `*.local.php` hay `.env` vào Git. PHP session được lưu trong bảng `app_sessions` để dùng được qua các instance; SQL cài đặt đã tạo bảng này. Sau khi nhập biến môi trường, tạo deployment mới.

@@ -18,7 +18,7 @@
         + Thêm phụ tùng
     </a>
 </div>
-<?php if(!$geminiConfigured): ?><div class="alert alert-warning" role="status"><strong>Chatbot Gemini chưa được kết nối.</strong> Dán API key vào <code>config/gemini.local.php</code> rồi tải lại website để bật AI tư vấn. File này không được đưa lên Git.</div><?php endif ?>
+<?php if(!$geminiConfigured): ?><div class="alert alert-warning" role="status"><strong>Chatbot Gemini chưa được kết nối.</strong> Trên Vercel, thêm biến môi trường <code>GEMINI_API_KEY</code> (và tùy chọn <code>GEMINI_MODEL</code>), sau đó redeploy để bật AI tư vấn.</div><?php endif ?>
 <?php if($pendingBankTransferCount > 0): ?>
 <section class="alert alert-warning" role="status">
     <strong><?= number_format($pendingBankTransferCount) ?> yêu cầu xác nhận chuyển khoản đang chờ kiểm tra.</strong>

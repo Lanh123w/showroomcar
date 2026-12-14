@@ -93,7 +93,7 @@ PROMPT;
         $path = ROOT . '/config/gemini.local.php';
         $config = is_file($path) ? require $path : require ROOT . '/config/gemini.example.php';
         $key = trim((string)(getenv('GEMINI_API_KEY') ?: ($config['api_key'] ?? '')));
-        $model = trim((string)($config['model'] ?? 'gemini-3.8-flash'));
+        $model = trim((string)(getenv('GEMINI_MODEL') ?: ($config['model'] ?? 'gemini-3.8-flash')));
         return ['api_key' => $key, 'model' => $model !== '' ? $model : 'gemini-3.8-flash'];
     }
 }
