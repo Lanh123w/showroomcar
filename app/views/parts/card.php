@@ -1,6 +1,6 @@
 <article class="card part-card h-100" data-reveal data-scroll-zoom>
     <a class="part-image" href="<?= e(url('part?id=' . (int)$part['id'])) ?>" aria-label="Xem <?= e($part['name']) ?>">
-        <img src="<?= e(media_url($part['image_url'])) ?>" alt="<?= e($part['name'] . ' tương thích ' . $part['vehicle_brand'] . ' ' . $part['vehicle_model']) ?>" loading="lazy">
+        <img src="<?= e(media_url($part['image_url'])) ?>" srcset="<?= e(media_srcset($part['image_url'])) ?>" sizes="(max-width: 576px) 50vw, (max-width: 992px) 50vw, 25vw" alt="<?= e($part['name'] . ' tương thích ' . $part['vehicle_brand'] . ' ' . $part['vehicle_model']) ?>" loading="lazy" decoding="async">
         <span class="part-category"><?= e($part['category']) ?></span>
     </a>
     <div class="card-body part-card-body">

@@ -185,7 +185,7 @@ $navCarEnergies = isset($navCarEnergies) ? $navCarEnergies : (isset($fuelTypes) 
     </div>
 
     <script src="<?= e(url('assets/vendor/bootstrap.bundle.min.js?v=' . filemtime(ROOT . '/assets/vendor/bootstrap.bundle.min.js'))) ?>" defer></script>
-    <script src="<?= e(url('assets/js/pixel-pet-sprites.js')) ?>" defer></script>
+    <script src="<?= e(url('assets/js/pixel-pet-sprites.js?v=' . filemtime(ROOT . '/assets/js/pixel-pet-sprites.js'))) ?>" defer></script>
     <script src="<?= e(url('assets/js/app.js?v=' . filemtime(ROOT . '/assets/js/app.js'))) ?>" defer></script>
 </body>
 </html>

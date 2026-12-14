@@ -13,7 +13,7 @@
     <div class="dealer-hero-visual" data-banner-carousel data-interval="3000" aria-roledescription="carousel" aria-label="Banner showroom">
         <?php foreach($bannerSlides as $index=>$slide): $bannerHref=preg_match('~^https?://~i',(string)$slide['link_url'])?$slide['link_url']:url(ltrim((string)($slide['link_url']?:'cars'),'/')); ?>
         <article class="hero-banner-slide <?= $index===0?'is-active':'' ?>" data-banner-slide aria-hidden="<?= $index===0?'false':'true' ?>">
-            <a class="hero-banner-link" href="<?= e($bannerHref) ?>" tabindex="<?= $index===0?'0':'-1' ?>" aria-label="<?= e('Mở banner '.$slide['title']) ?>"><img src="<?= e(media_url($slide['image_url'])) ?>" alt="<?= e($slide['title']) ?>" <?= $index===0?'fetchpriority="high"':'loading="lazy"' ?>></a>
+            <a class="hero-banner-link" href="<?= e($bannerHref) ?>" tabindex="<?= $index===0?'0':'-1' ?>" aria-label="<?= e('Mở banner '.$slide['title']) ?>"><img src="<?= e(media_url($slide['image_url'])) ?>" srcset="<?= e(media_srcset($slide['image_url'])) ?>" sizes="(max-width: 768px) 100vw, 50vw" alt="<?= e($slide['title']) ?>" decoding="async" <?= $index===0?'fetchpriority="high"':'loading="lazy"' ?>></a>
             <div class="hero-image-overlay"></div><div class="hero-vehicle-label"><span>Khám phá showroom</span><strong><?= e($slide['title']) ?></strong><a href="<?= e($bannerHref) ?>" tabindex="<?= $index===0?'0':'-1' ?>">Xem chi tiết <span aria-hidden="true">↗</span></a></div>
         </article>
         <?php endforeach ?>

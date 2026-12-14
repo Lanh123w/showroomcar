@@ -35,7 +35,27 @@ function pagination_html(string $path, int $total, int $current, array $params=[
     </nav>
     <?php return (string)ob_get_clean();
 }
-function media_url(string $path): string { return preg_match('~^https?://~i',$path)?url('media/image?src='.rawurlencode($path)):url($path); }
+function media_url(string $path): string {
+    if (preg_match('~^https?://~i', $path)) return url('media/image?src=' . rawurlencode($path));
+    $relative = ltrim(str_replace('\\', '/', $path), '/');
+    if (!str_contains($relative, '..') && str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'image/webp') && preg_match('~^assets/images/[a-zA-Z0-9_./-]+\.(?:jpe?g|png)$~i', $relative)) {
+        $webp = preg_replace('~\.(?:jpe?g|png)$~i', '.webp', $relative);
+        if (is_string($webp) && is_file(ROOT . '/' . $webp)) $relative = $webp;
+    }
+    return url($relative);
+}
+function media_srcset(string $path): string {
+    $relative = ltrim(str_replace('\\', '/', $path), '/');
+    if (str_contains($relative, '..') || !str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'image/webp') || !preg_match('~^assets/images/[a-zA-Z0-9_./-]+\.(?:jpe?g|png)$~i', $relative)) return '';
+    $stem = preg_replace('~\.(?:jpe?g|png)$~i', '', $relative);
+    if (!is_string($stem)) return '';
+    $variants = [];
+    foreach ([480, 960, 1600] as $width) {
+        $variant = $stem . '-' . $width . '.webp';
+        if (is_file(ROOT . '/' . $variant)) $variants[] = url($variant) . ' ' . $width . 'w';
+    }
+    return implode(', ', $variants);
+}
 function redirect(string $path): never { header('Location: '.url($path)); exit; }
 function csrf_token(): string { return $_SESSION['_csrf'] ??= bin2hex(random_bytes(32)); }
 function csrf_field(): string { return '<input type="hidden" name="_csrf" value="'.e(csrf_token()).'">'; }

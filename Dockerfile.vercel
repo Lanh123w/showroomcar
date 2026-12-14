@@ -4,7 +4,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates libcurl4-openssl-dev libonig-dev unzip \
     && docker-php-ext-install -j"$(nproc)" curl mbstring pdo_mysql \
-    && a2enmod rewrite headers \
+    && docker-php-ext-install -j"$(nproc)" opcache \
+    && { printf '%s\n' 'opcache.enable=1' 'opcache.enable_cli=0' 'opcache.memory_consumption=128' 'opcache.interned_strings_buffer=16' 'opcache.max_accelerated_files=20000' 'opcache.validate_timestamps=0' > /usr/local/etc/php/conf.d/opcache-recommended.ini; } \
+    && a2enmod rewrite headers deflate \
     && sed -ri 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf \
     && rm -rf /var/lib/apt/lists/*
 

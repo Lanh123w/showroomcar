@@ -1,6 +1,7 @@
 <article class="card car-card">
     <a class="product-image-wrap" href="<?= e(url('car?id=' . $car['id'])) ?>" aria-label="Xem <?= e($car['name']) ?>">
-        <img src="<?= e(media_url($car['image_url'] ?: 'assets/images/ford-original/banner.png')) ?>" alt="<?= e($car['name'] . ' ' . $car['year']) ?>" loading="lazy">
+        <?php $carImage = $car['image_url'] ?: 'assets/images/ford-original/banner.png'; ?>
+        <img src="<?= e(media_url($carImage)) ?>" srcset="<?= e(media_srcset($carImage)) ?>" sizes="(max-width: 576px) 50vw, (max-width: 992px) 50vw, 33vw" alt="<?= e($car['name'] . ' ' . $car['year']) ?>" loading="lazy" decoding="async">
         <span class="product-brand-tag"><?= e($car['brand'] ?? 'Showroom') ?></span>
     </a>
     <div class="card-body">
