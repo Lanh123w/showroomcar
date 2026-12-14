@@ -18,8 +18,10 @@ final class PaymentController {
    $order=array_merge($order,$payment);
 
    $config=payment_config();
+   $hasUploadedQr=false;
+   try{$hasUploadedQr=(bool)db()->query('SELECT 1 FROM payment_qr_images WHERE id=1')->fetchColumn();}catch(PDOException $e){}
    foreach(['bank_code','account_number','account_name'] as $required){
-    if(trim((string)($config[$required]??''))===''){
+    if(trim((string)($config[$required]??''))===''&&!$hasUploadedQr){
      http_response_code(503);
      render('payments/configuration-error',['orderCode'=>$order['order_code']]);
      return;
@@ -30,10 +32,15 @@ final class PaymentController {
    if(function_exists('iconv')){$ascii=iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$note);if($ascii!==false)$note=$ascii;}
    $note=strtoupper((string)preg_replace('/[^A-Za-z0-9 ]/','',$note));
    $note=substr(trim((string)preg_replace('/\s+/',' ',$note)),0,50);
-   $qrBase='https://img.vietqr.io/image/'.rawurlencode($config['bank_code'].'-'.$config['account_number'].'-compact2.png');
-   $qr=$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);
-   render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr]);
+   $qrBase='https://img.vietqr.io/image/'.rawurlencode(($config['bank_code']??'').'-'.($config['account_number']??'').'-compact2.png');
+   $qr=$hasUploadedQr?url('payment/qr-image'):$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);
+   render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr,'hasUploadedQr'=>$hasUploadedQr]);
   }
+ public function qrImage(): void {
+  try{$row=db()->query('SELECT mime_type,image_data FROM payment_qr_images WHERE id=1')->fetch();}catch(PDOException $e){$row=false;}
+  if(!$row){http_response_code(404);exit;}
+  header('Content-Type: '.$row['mime_type']);header('X-Content-Type-Options: nosniff');header('Cache-Control: public, max-age=300');header('Content-Length: '.strlen($row['image_data']));echo $row['image_data'];
+ }
  public function confirmBankTransfer(): void {
   $u=require_login();
   verify_csrf();

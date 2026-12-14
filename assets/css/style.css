@@ -2672,6 +2672,14 @@ h1,h2,h3,h4,.display-serif { color:#10273a; font-weight:700; letter-spacing:-.04
 .bank-transfer-qr { padding: 16px; border: 1px solid #e2e7ea; border-radius: 16px; background: #f8fafb; text-align: center; }
 .bank-transfer-qr img { display: block; width: min(100%, 360px); height: auto; margin: 0 auto 12px; border-radius: 8px; background: white; }
 .bank-transfer-qr p { margin: 0; color: #536574; font-size: 13px; }
+.qr-upload-panel { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,240px); gap:20px 28px; align-items:start; }
+.qr-upload-panel h2 { margin:.4rem 0; color:#10283a; font-size:1.35rem; }
+.qr-upload-panel p { color:#718078; line-height:1.6; }
+.qr-upload-current { display:grid; justify-items:center; gap:8px; color:#536574; font-size:13px; }
+.qr-upload-current img { width:min(100%,220px); height:auto; aspect-ratio:1; object-fit:contain; border:1px solid #e2e7ea; border-radius:12px; background:white; }
+.qr-upload-form { grid-column:1/-1; display:grid; gap:12px; }
+.qr-upload-form label { font-weight:650; color:#1d3444; }
+@media(max-width:700px){.qr-upload-panel{grid-template-columns:1fr;padding:18px}.qr-upload-current{justify-items:start}.qr-upload-current img{width:min(65vw,220px)}}
 .bank-transfer-details { padding: 8px 0; }
 .bank-transfer-details h2 { margin-bottom: 18px; color: #10273a; font-size: 22px; }
 .bank-transfer-details dl { display: grid; grid-template-columns: minmax(120px, .7fr) 1.3fr; margin: 0 0 18px; border-top: 1px solid #e6eaed; }

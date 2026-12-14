@@ -26,7 +26,7 @@ $routes = [
     'POST /logout' => ['AuthController','logout'], 'GET /cart' => ['CartController','index'],
     'POST /cart/add' => ['CartController','add'], 'POST /cart/update' => ['CartController','update'], 'POST /cart/remove' => ['CartController','remove'],
     'GET /checkout' => ['OrderController','checkout'], 'POST /checkout' => ['OrderController','place'],
-    'GET /cpay' => ['PaymentController','show'], 'GET /bank-transfer' => ['PaymentController','transfer'], 'POST /bank-transfer/confirm' => ['PaymentController','confirmBankTransfer'], 'POST /cpay/result' => ['PaymentController','result'],
+    'GET /cpay' => ['PaymentController','show'], 'GET /bank-transfer' => ['PaymentController','transfer'], 'GET /payment/qr-image' => ['PaymentController','qrImage'], 'POST /bank-transfer/confirm' => ['PaymentController','confirmBankTransfer'], 'POST /cpay/result' => ['PaymentController','result'],
     'POST /sepay/ipn' => ['PaymentController','sepayIpn'], 'GET /sepay/checkout' => ['PaymentController','sepayCheckout'], 'GET /sepay/return' => ['PaymentController','sepayReturn'],
     'GET /orders' => ['OrderController','mine'], 'POST /chat' => ['ChatController','ask'], 'GET /chat/history' => ['ChatController','history'], 'GET /chat/poll' => ['ChatController','poll'], 'POST /chat/connect-staff' => ['ChatController','connectStaff'],
     'GET /account' => ['AccountController','show'], 'POST /account/save' => ['AccountController','save'], 'POST /account/password' => ['AccountController','savePassword'],
@@ -39,7 +39,7 @@ $routes = [
     'GET /admin/orders' => ['AdminController','orders'], 'GET /admin/order' => ['AdminController','orderShow'], 'POST /admin/orders/status' => ['AdminController','orderStatusWithReceipt'],
     'GET /admin/leads' => ['AdminController','leads'], 'POST /admin/leads/status' => ['AdminController','leadStatus'],
     'GET /admin/content' => ['AdminController','content'], 'POST /admin/content/save' => ['AdminController','contentSave'], 'POST /admin/content/delete' => ['AdminController','contentDelete'],
-    'GET /admin/settings' => ['AdminController','settings'], 'POST /admin/settings/save' => ['AdminController','settingsSave'],
+    'GET /admin/settings' => ['AdminController','settings'], 'POST /admin/settings/save' => ['AdminController','settingsSave'], 'POST /admin/settings/qr-image' => ['AdminController','qrImageSave'],
     'GET /admin/users' => ['AdminController','accountsManage'], 'POST /admin/users/toggle' => ['AdminController','accountToggle'], 'POST /admin/users/role' => ['AdminController','accountRole'], 'POST /admin/users/delete' => ['AdminController','accountDelete'],
     'GET /admin/feedback' => ['AdminController','feedback'], 'POST /admin/feedback/save' => ['AdminController','feedbackSave'],
 ];

@@ -59,7 +59,25 @@ Trang quên mật khẩu trả lời giống nhau dù email có tồn tại hay 
 
 ### Môi trường triển khai
 
-Đặt biến môi trường `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` và `MAIL_TIMEOUT` theo SMTP provider; biến mẫu nằm trong `.env.example`. Đặt `APP_URL` là URL HTTPS công khai chính xác để liên kết đặt lại mật khẩu trỏ về website. Với Gmail dùng `smtp.gmail.com`, port `587`, encryption `tls`; cấu hình Gmail cần tài khoản bật xác minh 2 bước và App Password. Không dùng OAuth Client Secret để gửi SMTP.
+Trên Vercel, thêm các biến sau vào Project Settings → Environment Variables (Production, Preview nếu cần), rồi chạy Redeploy:
+
+| Biến | Giá trị Gmail SMTP |
+| --- | --- |
+| `MAIL_HOST` | `smtp.gmail.com` |
+| `MAIL_PORT` | `587` |
+| `MAIL_ENCRYPTION` | `tls` |
+| `MAIL_USERNAME` | Địa chỉ Gmail gửi thư |
+| `MAIL_PASSWORD` | Google App Password 16 ký tự (không phải mật khẩu đăng nhập) |
+| `MAIL_FROM` | Địa chỉ Gmail gửi thư; thường trùng `MAIL_USERNAME` |
+| `MAIL_FROM_NAME` | `Showroom XE` |
+| `MAIL_TIMEOUT` | `15` |
+| `APP_URL` | URL HTTPS chính thức của website, không có dấu `/` cuối |
+
+Ứng dụng đọc các biến `MAIL_*` này trực tiếp; chỉ khai báo biến trên Vercel chưa đủ nếu quên Redeploy. Với nhà cung cấp SMTP khác, thay host, port, encryption, username và password theo thông tin của nhà cung cấp. Tài khoản Gmail cần bật xác minh 2 bước và tạo App Password. Không dùng Google OAuth Client Secret để gửi SMTP.
+
+### Ảnh QR chuyển khoản trên Vercel
+
+Các file cấu hình `payment.local.php` chỉ dùng trên máy local và bị Git bỏ qua. Trên Vercel có thể đặt `PAYMENT_BANK_CODE`, `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_ACCOUNT_NAME`, `PAYMENT_FIXED_AMOUNT` trong Environment Variables. Nếu muốn dùng ảnh QR ngân hàng có sẵn, chạy `database/migrations/2026-12-14-payment-qr-image.sql` trên TiDB, deploy code mới, rồi vào Quản trị → Cấu hình → tải ảnh PNG, JPG hoặc WEBP (tối đa 2 MB). Ảnh được lưu trong TiDB để không mất sau khi Vercel deploy lại. Khi có ảnh tải lên, trang thanh toán dùng ảnh đó; nếu chưa có ảnh, ứng dụng tạo QR từ các biến tài khoản ngân hàng.
 
 ## Đăng nhập bằng Google
 
