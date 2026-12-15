@@ -3,8 +3,16 @@
 <form method="post" action="<?= e(url('admin/settings/save')) ?>" class="admin-panel" id="settings-form">
     <?= csrf_field() ?>
     <section class="qr-admin-setting mb-4" aria-labelledby="qr-mode-title">
-        <div><span class="site-kicker">THANH TOÁN CHUYỂN KHOẢN</span><h2 id="qr-mode-title">Số tiền trên mã QR</h2><p class="mb-0">Mã QR luôn lấy đúng tổng tiền đơn hàng để SePay đối soát giao dịch chính xác.</p></div>
-        <div class="qr-admin-setting-control"><label>Số tiền chuyển khoản</label><div class="form-control" aria-readonly="true">Theo tổng tiền đơn hàng</div><small>SePay chỉ tự xác nhận khi nội dung có mã đơn và số tiền nhận đủ tổng tiền.</small></div>
+        <div><span class="site-kicker">THANH TOÁN CHUYỂN KHOẢN</span><h2 id="qr-mode-title">Số tiền trên mã QR</h2><p class="mb-0">QR thanh toán đơn hàng luôn lấy đúng tổng đơn để SePay đối soát. QR nhận tiền riêng có thể dùng mức mặc định bên cạnh.</p></div>
+        <div class="qr-admin-setting-control">
+            <label>QR thanh toán đơn hàng</label><div class="form-control" aria-readonly="true">Theo tổng tiền đơn hàng</div><small>SePay chỉ tự xác nhận đơn khi nội dung có mã đơn và số tiền nhận đủ tổng tiền.</small>
+            <label for="receive-qr-default-amount" class="mt-2">Mức mặc định cho QR nhận tiền riêng</label>
+            <select class="form-select" id="receive-qr-default-amount" name="receive_qr_default_amount">
+                <?php foreach ([50000=>'50.000 ₫',100000=>'100.000 ₫',200000=>'200.000 ₫'] as $amount=>$label): ?><option value="<?= $amount ?>" <?= (int)$receiveQrDefaultAmount===$amount?'selected':'' ?>><?= e($label) ?></option><?php endforeach ?>
+            </select>
+            <small>Áp dụng khi mở trang QR nhận tiền riêng; không thay đổi số tiền của đơn hàng.</small>
+            <a class="btn btn-outline-primary" href="<?= e(url('payment/receive')) ?>">Mở trang QR nhận tiền riêng</a>
+        </div>
     </section>
     <div class="table-responsive"><table class="table align-middle"><thead><tr><th style="width:30%">Mã cấu hình</th><th>Giá trị</th><th></th></tr></thead><tbody id="settings-rows">
     <?php foreach($settings as $setting): ?><tr><td><input class="form-control" name="setting_key[]" value="<?= e($setting['setting_key']) ?>" pattern="[A-Za-z0-9_-]{2,100}" required></td><td><textarea class="form-control" name="setting_value[]" rows="2"><?= e($setting['setting_value']) ?></textarea></td><td><button type="button" class="btn btn-outline-danger btn-sm remove-setting">Xóa</button></td></tr><?php endforeach ?>

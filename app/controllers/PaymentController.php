@@ -3,6 +3,27 @@ use SePay\Builders\CheckoutBuilder;
 use SePay\SePayClient;
 
 final class PaymentController {
+  public function receiveQr(): void {
+   $config=payment_config();
+   $amountOptions=[50000,100000,200000];
+   $defaultAmount=50000;
+   try {
+    $saved=db()->query("SELECT setting_value FROM settings WHERE setting_key='receive_qr_default_amount'")->fetchColumn();
+    if($saved!==false&&in_array((int)$saved,$amountOptions,true))$defaultAmount=(int)$saved;
+   }catch(PDOException $e){}
+   $amount=(int)($_GET['amount']??$defaultAmount);
+   if(!in_array($amount,$amountOptions,true))$amount=$defaultAmount;
+   $configured=true;
+   foreach(['bank_code','account_number','account_name'] as $required){
+    if(trim((string)($config[$required]??''))==='')$configured=false;
+   }
+   $qrUrl='';
+   if($configured){
+    $qrBase='https://img.vietqr.io/image/'.rawurlencode(($config['bank_code']??'').'-'.($config['account_number']??'').'-compact2.png');
+    $qrUrl=$qrBase.'?'.http_build_query(['amount'=>$amount,'addInfo'=>'SHOWROOM','accountName'=>$config['account_name']]);
+   }
+   render('payments/receive-qr',['bank'=>$config,'amount'=>$amount,'amountOptions'=>$amountOptions,'qrUrl'=>$qrUrl,'configured'=>$configured]);
+  }
   public function transfer(): void {
    $user=require_login();
    $id=(int)($_GET['order']??0);

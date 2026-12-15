@@ -66,8 +66,32 @@ final class AdminController {
  public function content(): void { require_admin();$type=(string)($_GET['type']??'banners');$cfg=self::CONTENT[$type]??self::CONTENT['banners'];$id=(int)($_GET['id']??0);$item=null;if($id){$s=db()->prepare('SELECT * FROM `'.$cfg['table'].'` WHERE id=?');$s->execute([$id]);$item=$s->fetch();} $rows=db()->query('SELECT * FROM `'.$cfg['table'].'` ORDER BY id DESC')->fetchAll();render('admin/content',['type'=>$type,'config'=>$cfg,'item'=>$item,'rows'=>$rows]); }
  public function contentSave(): void { require_admin();verify_csrf();$type=(string)($_POST['type']??'');$cfg=self::CONTENT[$type]??null;if(!$cfg){flash('Loại nội dung không hợp lệ.','danger');redirect('admin/content');}$values=[];foreach($cfg['types'] as $field=>$kind){$value=$kind==='check'?(isset($_POST[$field])?1:0):trim((string)($_POST[$field]??''));if($kind!=='check'&&$value===''){flash('Vui lòng nhập đầy đủ trường bắt buộc.','danger');redirect('admin/content?type='.$type.((int)($_POST['id']??0)?'&id='.(int)$_POST['id']:''));}$values[$field]=$value;}if($type==='news'&&!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/',$values['slug'])){flash('Slug chỉ dùng chữ thường không dấu, số và dấu gạch ngang.','danger');redirect('admin/content?type=news'.((int)($_POST['id']??0)?'&id='.(int)$_POST['id']:''));}if($type==='promotions'&&$values['starts_at']>$values['ends_at']){flash('Ngày kết thúc phải sau ngày bắt đầu.','danger');redirect('admin/content?type=promotions'.((int)($_POST['id']??0)?'&id='.(int)$_POST['id']:''));}$id=(int)($_POST['id']??0);$fields=array_keys($values);$table=$cfg['table'];try{if($id){$set=implode(',',array_map(fn($f)=>"`$f`=?",$fields));db()->prepare("UPDATE `$table` SET $set WHERE id=?")->execute([...array_values($values),$id]);}else{$cols=implode(',',array_map(fn($f)=>"`$f`",$fields));$marks=implode(',',array_fill(0,count($fields),'?'));db()->prepare("INSERT INTO `$table`($cols) VALUES($marks)")->execute(array_values($values));}flash('Đã lưu '.$cfg['title'].'.');}catch(PDOException $e){flash('Không lưu được. Kiểm tra slug đã được dùng hoặc dữ liệu nhập.','danger');}redirect('admin/content?type='.$type); }
  public function contentDelete(): void { require_admin();verify_csrf();$type=(string)($_POST['type']??'');$cfg=self::CONTENT[$type]??null;if(!$cfg){flash('Loại nội dung không hợp lệ.','danger');redirect('admin/content');}db()->prepare('DELETE FROM `'.$cfg['table'].'` WHERE id=?')->execute([(int)($_POST['id']??0)]);flash('Đã xóa nội dung.');redirect('admin/content?type='.$type); }
- public function settings(): void { require_admin();$rows=db()->query('SELECT * FROM settings ORDER BY setting_key')->fetchAll();$qrEnabled='1';$settings=[];foreach($rows as $row){if($row['setting_key']==='qr_fixed_amount_enabled'){$qrEnabled=$row['setting_value'];continue;}$settings[]=$row;}$qrImageAvailable=false;$qrImageUpdatedAt=null;$qrImageSchemaReady=true;try{$qr=db()->query('SELECT updated_at FROM payment_qr_images WHERE id=1')->fetch();if($qr){$qrImageAvailable=true;$qrImageUpdatedAt=$qr['updated_at'];}}catch(PDOException $e){$qrImageSchemaReady=false;}render('admin/settings',['settings'=>$settings,'qrFixedAmountEnabled'=>$qrEnabled==='1','qrImageAvailable'=>$qrImageAvailable,'qrImageUpdatedAt'=>$qrImageUpdatedAt,'qrImageSchemaReady'=>$qrImageSchemaReady]); }
- public function settingsSave(): void { require_admin();verify_csrf();db()->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['qr_fixed_amount_enabled','0']);$keys=$_POST['setting_key']??[];$values=$_POST['setting_value']??[];$s=db()->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)');foreach($keys as $i=>$key){$key=trim((string)$key);$value=trim((string)($values[$i]??''));if($key!==''&&preg_match('/^[a-z0-9_-]{2,100}$/i',$key))$s->execute([$key,$value]);}flash('Đã lưu cấu hình showroom.');redirect('admin/settings'); }
+ public function settings(): void {
+  require_admin();
+  $rows=db()->query('SELECT * FROM settings ORDER BY setting_key')->fetchAll();
+  $qrEnabled='1';$receiveQrDefaultAmount=50000;$settings=[];
+  foreach($rows as $row){
+   if($row['setting_key']==='qr_fixed_amount_enabled'){$qrEnabled=$row['setting_value'];continue;}
+   if($row['setting_key']==='receive_qr_default_amount'){$receiveQrDefaultAmount=(int)$row['setting_value'];continue;}
+   $settings[]=$row;
+  }
+  if(!in_array($receiveQrDefaultAmount,[50000,100000,200000],true))$receiveQrDefaultAmount=50000;
+  $qrImageAvailable=false;$qrImageUpdatedAt=null;$qrImageSchemaReady=true;
+  try{$qr=db()->query('SELECT updated_at FROM payment_qr_images WHERE id=1')->fetch();if($qr){$qrImageAvailable=true;$qrImageUpdatedAt=$qr['updated_at'];}}catch(PDOException $e){$qrImageSchemaReady=false;}
+  render('admin/settings',['settings'=>$settings,'qrFixedAmountEnabled'=>$qrEnabled==='1','receiveQrDefaultAmount'=>$receiveQrDefaultAmount,'qrImageAvailable'=>$qrImageAvailable,'qrImageUpdatedAt'=>$qrImageUpdatedAt,'qrImageSchemaReady'=>$qrImageSchemaReady]);
+ }
+ public function settingsSave(): void {
+  require_admin();verify_csrf();$pdo=db();
+  $pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['qr_fixed_amount_enabled','0']);
+  $allowedReceiveAmounts=[50000,100000,200000];
+  $receiveAmount=(int)($_POST['receive_qr_default_amount']??50000);
+  if(!in_array($receiveAmount,$allowedReceiveAmounts,true))$receiveAmount=50000;
+  $pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['receive_qr_default_amount',(string)$receiveAmount]);
+  $keys=$_POST['setting_key']??[];$values=$_POST['setting_value']??[];
+  $s=$pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)');
+  foreach($keys as $i=>$key){$key=trim((string)$key);$value=trim((string)($values[$i]??''));if(in_array($key,['qr_fixed_amount_enabled','receive_qr_default_amount'],true))continue;if($key!==''&&preg_match('/^[a-z0-9_-]{2,100}$/i',$key))$s->execute([$key,$value]);}
+  flash('Đã lưu cấu hình showroom.');redirect('admin/settings');
+ }
  public function qrImageSave(): void {
   require_admin();verify_csrf();$file=$_FILES['qr_image']??null;$remove=isset($_POST['remove_qr_image']);
   try {

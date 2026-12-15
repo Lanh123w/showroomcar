@@ -2692,6 +2692,10 @@ h1,h2,h3,h4,.display-serif { color:#10273a; font-weight:700; letter-spacing:-.04
 .bank-transfer-details dt { color: #75838e; font-weight: 500; }
 .bank-transfer-details dd { color: #10273a; font-weight: 650; overflow-wrap: anywhere; }
 .bank-transfer-note { color: #b7192c !important; letter-spacing: .02em; }
+.receive-qr-form { display:grid; gap:10px; margin-bottom:20px; }
+.receive-qr-form label { color:#1d3444; font-weight:650; }
+.receive-qr-form .btn { justify-self:start; }
+.receive-qr-card .bank-transfer-details dl { margin-top:18px; }
 @keyframes nav-panel-enter {
     from { opacity: 0; transform: translateY(-5px) scale(.985); }
     to { opacity: 1; transform: translateY(0) scale(1); }
