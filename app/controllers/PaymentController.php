@@ -82,8 +82,7 @@ final class PaymentController {
   $s->execute([$id,$user['id']]);
   $order=$s->fetch();
   if(!$order||$order['payment_method']!=='SEPAY'||$order['payment_status']==='PAID') {flash('Không tìm thấy đơn SePay đang chờ thanh toán.','warning');redirect('orders');}
-  $path=ROOT.'/config/sepay.local.php';
-  $config=require (is_file($path)?$path:ROOT.'/config/sepay.example.php');
+  $config=sepay_config();
   $merchant=trim((string)($config['merchant_id']??''));
   $secret=trim((string)($config['merchant_secret_key']??''));
   $environment=(string)($config['environment']??'sandbox');
@@ -192,8 +191,7 @@ final class PaymentController {
  }
  public function sepayIpn(): void {
   header('Content-Type: application/json; charset=utf-8');
-  $configPath=ROOT.'/config/sepay.local.php';
-  $config=require (is_file($configPath)?$configPath:ROOT.'/config/sepay.example.php');
+  $config=sepay_config();
   $secret=trim((string)($config['ipn_secret_key']??''));
   $provided=(string)($_SERVER['HTTP_X_SECRET_KEY']??'');
   if($secret===''||!hash_equals($secret,$provided)){$this->ipnResponse(401,['success'=>false,'error'=>'unauthorized']);}

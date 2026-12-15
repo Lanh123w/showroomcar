@@ -13,7 +13,13 @@ function payment_config(): array {
 function sepay_config(): array {
     $local = ROOT . '/config/sepay.local.php';
     $config = require (is_file($local) ? $local : ROOT . '/config/sepay.example.php');
-    foreach (['bank_webhook_key'=>'SEPAY_BANK_WEBHOOK_KEY'] as $key=>$env) {
+    foreach ([
+        'merchant_id'=>'SEPAY_MERCHANT_ID',
+        'merchant_secret_key'=>'SEPAY_MERCHANT_SECRET_KEY',
+        'environment'=>'SEPAY_ENVIRONMENT',
+        'ipn_secret_key'=>'SEPAY_IPN_SECRET_KEY',
+        'bank_webhook_key'=>'SEPAY_BANK_WEBHOOK_KEY',
+    ] as $key=>$env) {
         $value = getenv($env);
         if ($value !== false && $value !== '') $config[$key] = $value;
     }

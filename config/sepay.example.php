@@ -1,5 +1,5 @@
 <?php
-// Copy to sepay.local.php. Merchant credentials and IPN Secret Key are separate values.
+// Copy to sepay.local.php for local use. Vercel can use the matching SEPAY_* environment variables.
 return [
     'merchant_id' => '',
     'merchant_secret_key' => '',
