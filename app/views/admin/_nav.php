@@ -11,7 +11,7 @@
     </a>
     <a href="<?= e(url('admin/orders')) ?>">
         Đơn hàng
-        <?php $pendingBankTransfers = (int) db()->query("SELECT COUNT(*) FROM orders o WHERE o.payment_method='BANK_TRANSFER' AND o.order_status='PENDING_CONFIRMATION' AND o.payment_status='PENDING' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' AND p.status='PENDING')")->fetchColumn(); ?>
+        <?php $pendingBankTransfers = (int) db()->query("SELECT COUNT(*) FROM orders o WHERE o.payment_method='BANK_TRANSFER' AND o.order_status='PENDING_CONFIRMATION' AND ((o.payment_status='PENDING' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' AND p.status='PENDING')) OR (o.payment_status='PARTIAL' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' AND p.status='SUCCESS')))")->fetchColumn(); ?>
         <?php if ($pendingBankTransfers > 0): ?><span class="badge rounded-pill text-bg-danger" aria-label="<?= $pendingBankTransfers ?> yêu cầu chuyển khoản cần kiểm tra"><?= $pendingBankTransfers ?></span><?php endif ?>
     </a>
     <a href="<?= e(url('admin/leads')) ?>">

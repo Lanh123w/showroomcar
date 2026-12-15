@@ -3,14 +3,18 @@
 <form method="post" action="<?= e(url('admin/settings/save')) ?>" class="admin-panel" id="settings-form">
     <?= csrf_field() ?>
     <section class="qr-admin-setting mb-4" aria-labelledby="qr-mode-title">
-        <div><span class="site-kicker">THANH TOÁN CHUYỂN KHOẢN</span><h2 id="qr-mode-title">Số tiền trên mã QR</h2><p class="mb-0">QR thanh toán đơn hàng luôn lấy đúng tổng đơn để SePay đối soát. QR nhận tiền riêng có thể dùng mức mặc định bên cạnh.</p></div>
+        <div><span class="site-kicker">THANH TOÁN CHUYỂN KHOẢN</span><h2 id="qr-mode-title">Số tiền trên mã QR</h2><p class="mb-0">Áp dụng cho QR chuyển khoản ngân hàng. Cổng thanh toán trực tuyến SePay không bị thay đổi.</p></div>
         <div class="qr-admin-setting-control">
-            <label>QR thanh toán đơn hàng</label><div class="form-control" aria-readonly="true">Theo tổng tiền đơn hàng</div><small>SePay chỉ tự xác nhận đơn khi nội dung có mã đơn và số tiền nhận đủ tổng tiền.</small>
-            <label for="receive-qr-default-amount" class="mt-2">Mức mặc định cho QR nhận tiền riêng</label>
+            <label class="form-check d-flex align-items-center gap-2 mb-2" for="qr-fixed-amount-enabled">
+                <input class="form-check-input mt-0" type="checkbox" id="qr-fixed-amount-enabled" name="qr_fixed_amount_enabled" value="1" <?= !empty($qrFixedAmountEnabled)?'checked':'' ?>>
+                <span>Dùng số tiền cố định do admin chọn cho QR đơn hàng</span>
+            </label>
+            <small>Khi tắt, QR lấy đúng tổng đơn. Khi bật, QR dùng mức bên dưới, nhưng không cao hơn tổng đơn; khoản thấp hơn tổng đơn được ghi nhận là thanh toán một phần và chờ showroom xác nhận.</small>
+            <label for="receive-qr-default-amount" class="mt-2">Số tiền cố định</label>
             <select class="form-select" id="receive-qr-default-amount" name="receive_qr_default_amount">
                 <?php foreach ([50000=>'50.000 ₫',100000=>'100.000 ₫',200000=>'200.000 ₫'] as $amount=>$label): ?><option value="<?= $amount ?>" <?= (int)$receiveQrDefaultAmount===$amount?'selected':'' ?>><?= e($label) ?></option><?php endforeach ?>
             </select>
-            <small>Áp dụng khi mở trang QR nhận tiền riêng; không thay đổi số tiền của đơn hàng.</small>
+            <small>Mức này cũng là số tiền mặc định trên trang QR nhận tiền riêng.</small>
             <a class="btn btn-outline-primary" href="<?= e(url('payment/receive')) ?>">Mở trang QR nhận tiền riêng</a>
         </div>
     </section>

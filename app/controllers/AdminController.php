@@ -15,7 +15,7 @@ final class AdminController {
  public function dashboard(): void {
   require_admin();
   $stats=['cars'=>(int)db()->query('SELECT COUNT(*) FROM cars WHERE is_active=1')->fetchColumn(),'orders'=>(int)db()->query("SELECT COUNT(*) FROM orders WHERE order_status NOT IN ('COMPLETED','CANCELLED')")->fetchColumn(),'sales'=>(int)db()->query("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE order_status='COMPLETED' AND payment_status='PAID'")->fetchColumn(),'requests'=>(int)db()->query("SELECT (SELECT COUNT(*) FROM bookings WHERE status NOT IN ('COMPLETED','CANCELLED'))+(SELECT COUNT(*) FROM test_drive_requests WHERE status NOT IN ('COMPLETED','CANCELLED'))+(SELECT COUNT(*) FROM contacts WHERE status NOT IN ('RESOLVED','CLOSED'))+(SELECT COUNT(*) FROM installment_requests WHERE status NOT IN ('APPROVED','REJECTED','CLOSED'))")->fetchColumn(),'users'=>(int)db()->query("SELECT COUNT(*) FROM users WHERE role='customer'")->fetchColumn(),'reviews'=>(int)db()->query('SELECT COUNT(*) FROM reviews WHERE approved=0')->fetchColumn()];
-  $pendingBankTransferCount=(int)db()->query("SELECT COUNT(*) FROM orders o WHERE o.payment_method='BANK_TRANSFER' AND o.order_status='PENDING_CONFIRMATION' AND o.payment_status='PENDING' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' AND p.status='PENDING')")->fetchColumn();
+  $pendingBankTransferCount=(int)db()->query("SELECT COUNT(*) FROM orders o WHERE o.payment_method='BANK_TRANSFER' AND o.order_status='PENDING_CONFIRMATION' AND ((o.payment_status='PENDING' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' AND p.status='PENDING')) OR (o.payment_status='PARTIAL' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' AND p.status='SUCCESS')))")->fetchColumn();
   $latest=db()->query('SELECT o.id,o.order_code,o.total_amount,o.order_status,o.created_at,o.buyer_name FROM orders o ORDER BY o.created_at DESC LIMIT 8')->fetchAll();
   render('admin/dashboard',['stats'=>$stats,'latest'=>$latest,'pendingBankTransferCount'=>$pendingBankTransferCount,'geminiConfigured'=>GeminiAdvisor::configured()]);
  }
@@ -69,7 +69,7 @@ final class AdminController {
  public function settings(): void {
   require_admin();
   $rows=db()->query('SELECT * FROM settings ORDER BY setting_key')->fetchAll();
-  $qrEnabled='1';$receiveQrDefaultAmount=50000;$settings=[];
+  $qrEnabled='0';$receiveQrDefaultAmount=50000;$settings=[];
   foreach($rows as $row){
    if($row['setting_key']==='qr_fixed_amount_enabled'){$qrEnabled=$row['setting_value'];continue;}
    if($row['setting_key']==='receive_qr_default_amount'){$receiveQrDefaultAmount=(int)$row['setting_value'];continue;}
@@ -82,7 +82,8 @@ final class AdminController {
  }
  public function settingsSave(): void {
   require_admin();verify_csrf();$pdo=db();
-  $pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['qr_fixed_amount_enabled','0']);
+  $qrEnabled=isset($_POST['qr_fixed_amount_enabled'])?'1':'0';
+  $pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute(['qr_fixed_amount_enabled',$qrEnabled]);
   $allowedReceiveAmounts=[50000,100000,200000];
   $receiveAmount=(int)($_POST['receive_qr_default_amount']??50000);
   if(!in_array($receiveAmount,$allowedReceiveAmounts,true))$receiveAmount=50000;

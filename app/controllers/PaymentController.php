@@ -57,7 +57,8 @@ final class PaymentController {
    $note=substr(trim((string)preg_replace('/\s+/',' ',$note)),0,50);
    $qrBase='https://img.vietqr.io/image/'.rawurlencode(($config['bank_code']??'').'-'.($config['account_number']??'').'-compact2.png');
    $useUploadedQr=!$canGenerateQr&&$hasUploadedQr;
-   $qr=$useUploadedQr?url('payment/qr-image'):$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]);
+   $paymentAlreadyReceived=$payment['payment_attempt']==='SUCCESS';
+   $qr=$paymentAlreadyReceived?'':($useUploadedQr?url('payment/qr-image'):$qrBase.'?'.http_build_query(['amount'=>(int)$payment['amount'],'addInfo'=>$note,'accountName'=>$config['account_name']]));
    render('payments/bank-transfer',['order'=>$order,'bank'=>$config,'transferNote'=>$note,'qrUrl'=>$qr,'hasUploadedQr'=>$useUploadedQr]);
   }
  public function qrImage(): void {
@@ -175,6 +176,7 @@ final class PaymentController {
   $pdo=db();
   $pdo->beginTransaction();
   $paidOrderId=null;
+  $matchedOrderIdForLog=null;
   try{
    $s=$pdo->prepare('SELECT transaction_id FROM sepay_bank_transactions WHERE transaction_id=? FOR UPDATE');
    $s->execute([$transactionId]);
@@ -184,23 +186,27 @@ final class PaymentController {
     $s=$pdo->prepare('SELECT id,total_amount,order_status,payment_status,payment_method FROM orders WHERE id=? FOR UPDATE');
     $s->execute([(int)$matchedOrder['id']]);
     $order=$s->fetch();
-    if(!$order||$order['payment_method']!=='BANK_TRANSFER'||(int)$order['total_amount']!==$transactionAmount||!in_array($order['order_status'],['PENDING_PAYMENT','PENDING_CONFIRMATION'],true)||!in_array($order['payment_status'],['UNPAID','PENDING'],true)){
+    if(!$order||$order['payment_method']!=='BANK_TRANSFER'||!in_array($order['order_status'],['PENDING_PAYMENT','PENDING_CONFIRMATION'],true)||!in_array($order['payment_status'],['UNPAID','PENDING'],true)){
      $outcome='REJECTED';
     }else{
-     $s=$pdo->prepare("SELECT id FROM payments WHERE order_id=? AND provider='BANK_TRANSFER' AND status='PENDING' ORDER BY id DESC LIMIT 1 FOR UPDATE");
+     $s=$pdo->prepare("SELECT id,amount FROM payments WHERE order_id=? AND provider='BANK_TRANSFER' AND status='PENDING' ORDER BY id DESC LIMIT 1 FOR UPDATE");
      $s->execute([(int)$order['id']]);
-     $paymentId=$s->fetchColumn();
-     if(!$paymentId){$outcome='REJECTED';}
+     $pendingPayment=$s->fetch();
+     if(!$pendingPayment||(int)$pendingPayment['amount']!==$transactionAmount||$transactionAmount>(int)$order['total_amount']){$outcome='REJECTED';}
      else{
-      $pdo->prepare("UPDATE payments SET amount=?,status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([$transactionAmount,(int)$paymentId]);
-      $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([(int)$order['id']]);
-      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'PENDING_CONFIRMATION','SePay xác nhận đã nhận đủ tiền chuyển khoản']);
-      $paidOrderId=(int)$order['id'];
+      $isFullyPaid=$transactionAmount===(int)$order['total_amount'];
+      $nextPaymentStatus=$isFullyPaid?'PAID':'PARTIAL';
+      $pdo->prepare("UPDATE payments SET status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([(int)$pendingPayment['id']]);
+      $pdo->prepare("UPDATE orders SET payment_status=?,order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([$nextPaymentStatus,(int)$order['id']]);
+      $historyNote=$isFullyPaid?'SePay xác nhận đã nhận đủ tiền chuyển khoản':'Đã nhận khoản chuyển tiền theo QR cố định; đơn còn chờ showroom xác nhận phần thanh toán còn lại';
+      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'PENDING_CONFIRMATION',$historyNote]);
+      $matchedOrderIdForLog=(int)$order['id'];
+      if($isFullyPaid)$paidOrderId=(int)$order['id'];
      }
     }
    }
    $pdo->prepare('INSERT INTO sepay_bank_transactions(transaction_id,order_id,account_number,transfer_amount,reference_code,transaction_content,outcome) VALUES(?,?,?,?,?,?,?)')
-    ->execute([$transactionId,$outcome==='MATCHED'?$paidOrderId:null,substr($accountNumber,0,80),$transactionAmount,substr($referenceCode,0,100),mb_substr($content,0,500,'UTF-8'),$outcome]);
+    ->execute([$transactionId,$outcome==='MATCHED'?$matchedOrderIdForLog:null,substr($accountNumber,0,80),$transactionAmount,substr($referenceCode,0,100),mb_substr($content,0,500,'UTF-8'),$outcome]);
    $pdo->commit();
   }catch(Throwable $error){
    if($pdo->inTransaction())$pdo->rollBack();

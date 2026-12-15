@@ -39,6 +39,15 @@ final class OrderController
             $requestedMethod = (string)($_POST['payment_method'] ?? '');
             $method = in_array($requestedMethod, ['BANK_TRANSFER', 'SEPAY'], true) ? $requestedMethod : 'SHOWROOM';
             $initial = in_array($method, ['BANK_TRANSFER', 'SEPAY'], true) ? 'PENDING_PAYMENT' : 'PENDING_CONFIRMATION';
+            $bankTransferAmount = $total;
+            if ($method === 'BANK_TRANSFER') {
+                $qrSettings = $pdo->query("SELECT setting_key,setting_value FROM settings WHERE setting_key IN ('qr_fixed_amount_enabled','receive_qr_default_amount')")->fetchAll(PDO::FETCH_KEY_PAIR);
+                $fixedAmount = (int)($qrSettings['receive_qr_default_amount'] ?? 50000);
+                if (($qrSettings['qr_fixed_amount_enabled'] ?? '0') === '1' && in_array($fixedAmount, [50000, 100000, 200000], true)) {
+                    // Never request more than the order total. A smaller preset is treated as a deposit.
+                    $bankTransferAmount = min($total, $fixedAmount);
+                }
+            }
             $statement = $pdo->prepare("INSERT INTO orders(user_id,order_code,total_amount,order_status,payment_status,payment_method,buyer_name,buyer_phone) VALUES(?,?,?,?,'UNPAID',?,?,?)");
             $statement->execute([$user['id'], $code, $total, $initial, $method, $buyerName, $buyerPhone]);
             $orderId = (int)$pdo->lastInsertId();
@@ -51,7 +60,7 @@ final class OrderController
             $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([$orderId, $initial, 'Khởi tạo đơn phụ tùng']);
             if ($method === 'BANK_TRANSFER') {
                 $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status) VALUES(?,'BANK_TRANSFER',?,?,'PENDING')")
-                    ->execute([$orderId, 'BT' . strtoupper(bin2hex(random_bytes(5))), $total]);
+                    ->execute([$orderId, 'BT' . strtoupper(bin2hex(random_bytes(5))), $bankTransferAmount]);
             } elseif ($method === 'SEPAY') {
                 $pdo->prepare("INSERT INTO payments(order_id,provider,transaction_code,amount,status) VALUES(?,'SEPAY',?,?,'PENDING')")
                     ->execute([$orderId, $code, $total]);

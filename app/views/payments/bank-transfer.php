@@ -4,9 +4,15 @@
     <p class="bank-transfer-intro">Quét mã QR bằng ứng dụng ngân hàng. Vui lòng kiểm tra số tiền và nội dung chuyển khoản trước khi xác nhận.</p>
     <div class="bank-transfer-layout">
         <div class="bank-transfer-qr">
-            <img src="<?= e($qrUrl) ?>" alt="Mã QR chuyển khoản showroom" width="360" height="360">
-            <p>Số tiền cần chuyển: <strong><?= money((int)$bank['fixed_amount']) ?></strong></p>
-            <?php if ($hasUploadedQr): ?><p class="detail-note">Đây là ảnh QR do showroom cung cấp. Hãy đối chiếu số tiền và thông tin người nhận trước khi chuyển khoản.</p><?php endif ?>
+            <?php if ($order['payment_attempt'] === 'SUCCESS'): ?>
+                <div class="alert alert-success" role="status">Showroom đã nhận <?= money((int)$bank['fixed_amount']) ?> qua chuyển khoản.</div>
+                <?php if ($order['payment_status'] === 'PARTIAL'): ?><p>Số tiền còn lại theo tổng đơn: <strong><?= money(max(0, (int)$order['total_amount'] - (int)$bank['fixed_amount'])) ?></strong>. Showroom sẽ xác nhận đơn sau khi kiểm tra phần thanh toán còn lại.</p><?php endif ?>
+            <?php else: ?>
+                <img src="<?= e($qrUrl) ?>" alt="Mã QR chuyển khoản showroom" width="360" height="360">
+                <p>Số tiền cần chuyển: <strong><?= money((int)$bank['fixed_amount']) ?></strong></p>
+                <?php if ((int)$bank['fixed_amount'] < (int)$order['total_amount']): ?><p class="detail-note">Showroom đang dùng số tiền QR cố định. Đây là khoản thanh toán một phần; phần còn lại là <strong><?= money((int)$order['total_amount'] - (int)$bank['fixed_amount']) ?></strong> và cần showroom xác nhận.</p><?php endif ?>
+                <?php if ($hasUploadedQr): ?><p class="detail-note">Đây là ảnh QR do showroom cung cấp. Hãy đối chiếu số tiền và thông tin người nhận trước khi chuyển khoản.</p><?php endif ?>
+            <?php endif ?>
         </div>
         <div class="bank-transfer-details">
             <h2>Thông tin đơn hàng</h2>
@@ -30,6 +36,8 @@
             </form>
             <?php elseif ($order['order_status'] === 'PENDING_CONFIRMATION' && $order['payment_status'] === 'PENDING'): ?>
             <p class="alert alert-info" role="status">Bạn đã báo chuyển khoản. Showroom đang kiểm tra giao dịch trước khi xác nhận đơn hàng.</p>
+            <?php elseif ($order['payment_status'] === 'PARTIAL'): ?>
+            <p class="alert alert-info" role="status">Khoản chuyển theo QR đã được nhận. Đơn hàng đang chờ showroom xác nhận phần thanh toán còn lại.</p>
             <?php endif ?>
             <a class="btn btn-outline-dark" href="<?= e(url('orders')) ?>">Xem đơn hàng và hóa đơn</a>
         </div>
