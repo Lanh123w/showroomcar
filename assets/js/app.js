@@ -10,6 +10,26 @@
 
     document.documentElement.classList.add('js-enabled');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const showOrderToast = (title, message, href) => {
+        let toast = document.querySelector('.live-order-toast');
+        if (!toast) {
+            toast = document.createElement('section');
+            toast.className = 'live-order-toast';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            toast.innerHTML = '<div class="live-order-toast-copy"><strong data-live-order-title></strong><span data-live-order-message></span></div><a class="btn btn-sm btn-primary" data-live-order-link></a><button type="button" class="live-order-toast-close" aria-label="Đóng thông báo">×</button>';
+            document.body.append(toast);
+            toast.querySelector('.live-order-toast-close').addEventListener('click', () => { toast.hidden = true; });
+        }
+        toast.querySelector('[data-live-order-title]').textContent = title;
+        toast.querySelector('[data-live-order-message]').textContent = message;
+        const link = toast.querySelector('[data-live-order-link]');
+        link.href = href;
+        link.textContent = 'Xem đơn hàng';
+        toast.hidden = false;
+        window.clearTimeout(Number(toast.dataset.dismissTimer));
+        toast.dataset.dismissTimer = String(window.setTimeout(() => { toast.hidden = true; }, 9000));
+    };
 
     document.querySelectorAll('.site-alert[data-auto-dismiss]').forEach((alert) => {
         const delay = Number(alert.dataset.autoDismiss) || 3000;
@@ -714,10 +734,22 @@
                 if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
                 const data = await response.json();
                 const byId = new Map((data.orders || []).map((order) => [String(order.id), order]));
+                const notifyCustomer = !feed.hasAttribute('data-order-search-query');
 
                 feed.querySelectorAll('[data-order-id]').forEach((row) => {
                     const order = byId.get(row.dataset.orderId);
                     if (!order) return;
+                    const oldOrderStatus = row.dataset.orderStatusValue;
+                    const oldPaymentStatus = row.dataset.paymentStatusValue;
+                    if (notifyCustomer && oldPaymentStatus && oldPaymentStatus !== order.payment_status && order.payment_status === 'PAID') {
+                        const orderCode = row.querySelector('.order-code')?.textContent?.trim() || 'Đơn hàng';
+                        showOrderToast('Thanh toán đã được xác nhận', `${orderCode} đã thanh toán thành công.`, window.location.href);
+                    } else if (notifyCustomer && oldOrderStatus && oldOrderStatus !== order.order_status) {
+                        const orderCode = row.querySelector('.order-code')?.textContent?.trim() || 'Đơn hàng';
+                        showOrderToast('Đơn hàng vừa cập nhật', `${orderCode}: ${order.order_status_label}.`, window.location.href);
+                    }
+                    row.dataset.orderStatusValue = order.order_status;
+                    row.dataset.paymentStatusValue = order.payment_status;
                     paintStatus(row.querySelector('[data-order-status]'), order.order_status, order.order_status_label, 'order');
                     paintStatus(row.querySelector('[data-payment-status]'), order.payment_status, order.payment_status_label, 'payment');
 
@@ -749,4 +781,124 @@
         document.addEventListener('visibilitychange', scheduleUpdate);
         scheduleUpdate();
     });
+
+    const notificationsUrl = document.body.dataset.adminOrderNotificationsUrl;
+    if (notificationsUrl) {
+        let lastEventId = Number(document.body.dataset.adminOrderNotificationAfter) || 0;
+        const notifiedOrderIds = new Set();
+        const notificationBadge = document.querySelector('[data-order-notification-count]');
+        const addNewOrderRow = (order) => {
+            const feed = document.querySelector('[data-order-status-feed]');
+            if (!feed || feed.dataset.orderStatusFilter || feed.dataset.orderSearchQuery || !order.is_new_order) return;
+            const body = feed.querySelector('tbody');
+            if (!body || body.querySelector(`[data-order-id="${Number(order.order_id)}"]`)) return;
+
+            const row = document.createElement('tr');
+            row.dataset.orderId = String(order.order_id);
+            const codeCell = document.createElement('td');
+            const codeLink = document.createElement('a');
+            codeLink.className = 'fw-semibold';
+            codeLink.href = order.detail_url;
+            codeLink.textContent = order.order_code;
+            codeCell.append(codeLink);
+            row.append(codeCell);
+
+            const buyerCell = document.createElement('td');
+            buyerCell.append(document.createTextNode(order.buyer_name || ''));
+            const phone = document.createElement('div');
+            phone.className = 'small text-secondary';
+            phone.textContent = order.buyer_phone || '';
+            buyerCell.append(phone);
+            row.append(buyerCell);
+
+            const dateCell = document.createElement('td');
+            dateCell.textContent = order.date_label;
+            row.append(dateCell);
+            const totalCell = document.createElement('td');
+            totalCell.textContent = order.total_label;
+            row.append(totalCell);
+
+            const paymentCell = document.createElement('td');
+            const paymentBadge = document.createElement('span');
+            paymentBadge.className = `admin-badge${order.payment_status === 'PAID' ? ' is-good' : ''}`;
+            paymentBadge.dataset.paymentStatus = '';
+            paymentBadge.textContent = order.payment_status_label;
+            paymentCell.append(paymentBadge);
+            const method = document.createElement('div');
+            method.className = 'small text-secondary';
+            method.textContent = order.payment_method_label;
+            paymentCell.append(method);
+            row.append(paymentCell);
+
+            const statusCell = document.createElement('td');
+            const statusBadge = document.createElement('span');
+            const isGood = ['CONFIRMED', 'PROCESSING', 'COMPLETED'].includes(order.order_status);
+            statusBadge.className = `admin-badge${isGood ? ' is-good' : (order.order_status === 'CANCELLED' ? ' is-muted' : '')}`;
+            statusBadge.dataset.orderStatus = '';
+            statusBadge.textContent = order.order_status_label;
+            statusCell.append(statusBadge);
+            row.append(statusCell);
+
+            const actionCell = document.createElement('td');
+            const actionLink = document.createElement('a');
+            actionLink.className = 'btn btn-sm btn-outline-primary';
+            actionLink.href = order.detail_url;
+            actionLink.textContent = 'Chi tiết';
+            actionCell.append(actionLink);
+            row.append(actionCell);
+            body.prepend(row);
+            feed.querySelector('p.text-secondary')?.remove();
+        };
+
+        const pollOrderNotifications = async () => {
+            if (document.visibilityState !== 'visible') return;
+            try {
+                const requestUrl = new URL(notificationsUrl, window.location.href);
+                requestUrl.searchParams.set('after_id', String(lastEventId));
+                const response = await fetch(requestUrl, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+                if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+                const data = await response.json();
+                const events = data.events || [];
+                let newlyNotifiedOrders = 0;
+                events.forEach((event) => {
+                    lastEventId = Math.max(lastEventId, Number(event.event_id) || 0);
+                    addNewOrderRow(event);
+                    const orderId = String(event.order_id);
+                    if (!notifiedOrderIds.has(orderId)) {
+                        notifiedOrderIds.add(orderId);
+                        newlyNotifiedOrders++;
+                    }
+                });
+                if (events.length) {
+                    if (notificationBadge && newlyNotifiedOrders) {
+                        const count = (Number(notificationBadge.textContent) || 0) + newlyNotifiedOrders;
+                        notificationBadge.textContent = String(count);
+                        notificationBadge.setAttribute('aria-label', `${count} cập nhật đơn hàng mới`);
+                        notificationBadge.hidden = false;
+                    }
+                    const event = events[events.length - 1];
+                    const title = event.is_new_order ? 'Có đơn hàng mới' : 'Đơn hàng vừa cập nhật';
+                    const detail = event.payment_status === 'PAID' ? 'Đã thanh toán' : event.event_status_label;
+                    const message = event.is_new_order
+                        ? `${event.order_code} · ${event.buyer_name} · ${event.total_label}`
+                        : `${event.order_code} · ${event.buyer_name}: ${detail}`;
+                    showOrderToast(title, message, event.detail_url);
+                }
+            } catch (error) {
+                // Keep the page responsive and retry on the next poll.
+            }
+        };
+
+        let notificationTimer;
+        const scheduleNotifications = () => {
+            window.clearTimeout(notificationTimer);
+            if (document.visibilityState !== 'visible') return;
+            notificationTimer = window.setTimeout(async () => {
+                await pollOrderNotifications();
+                scheduleNotifications();
+            }, 4000);
+        };
+        document.addEventListener('visibilitychange', scheduleNotifications);
+        scheduleNotifications();
+    }
 })();

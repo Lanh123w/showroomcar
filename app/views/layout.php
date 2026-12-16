@@ -8,6 +8,10 @@ unset($_SESSION['_clear_chat_storage']);
 $hasCarFilters = isset($fuelTypes) || isset($selectedBody) || isset($selectedCategory) || !empty($isHomePage);
 $navCarCategories = $hasCarFilters && isset($categories) ? $categories : (class_exists('Car') ? Car::categories() : []);
 $navCarEnergies = isset($navCarEnergies) ? $navCarEnergies : (isset($fuelTypes) ? $fuelTypes : (class_exists('Car') ? Car::fuelTypes() : []));
+$adminNotificationAfterId = null;
+if ($isAdminPage && (current_user()['role'] ?? '') === 'admin') {
+    $adminNotificationAfterId = (int)db()->query('SELECT COALESCE(MAX(id),0) FROM order_status_history')->fetchColumn();
+}
 ?>
 <!doctype html>
 <html lang="vi">
@@ -24,7 +28,7 @@ $navCarEnergies = isset($navCarEnergies) ? $navCarEnergies : (isset($fuelTypes) 
     <link href="<?= e(url('assets/vendor/bootstrap.min.css?v=' . filemtime(ROOT . '/assets/vendor/bootstrap.min.css'))) ?>" rel="stylesheet">
     <link href="<?= e(url('assets/css/style.css?v=' . filemtime(ROOT . '/assets/css/style.css'))) ?>" rel="stylesheet">
 </head>
-<body class="<?= $isAdminPage ? 'admin-page' : 'site-page' ?>">
+<body class="<?= $isAdminPage ? 'admin-page' : 'site-page' ?>" <?php if ($adminNotificationAfterId !== null): ?>data-admin-order-notifications-url="<?= e(url('admin/order-notifications')) ?>" data-admin-order-notification-after="<?= $adminNotificationAfterId ?>"<?php endif ?>>
     <div class="announcement-bar">
         <div class="container announcement-inner">
             <span>Chọn hành trình xanh, sống trọn từng khoảnh khắc</span>

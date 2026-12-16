@@ -36,7 +36,7 @@
         </div>
     </form>
 </section>
-<section class="admin-panel" data-order-status-feed="<?= e(url('admin/orders/feed' . ($q !== '' ? '?' . http_build_query(['q' => $q]) : ''))) ?>" data-order-status-filter="<?= e($status) ?>">
+<section class="admin-panel" data-order-status-feed="<?= e(url('admin/orders/feed' . ($q !== '' ? '?' . http_build_query(['q' => $q]) : ''))) ?>" data-order-status-filter="<?= e($status) ?>" data-order-search-query="<?= e($q) ?>">
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>
