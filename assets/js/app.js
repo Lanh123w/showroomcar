@@ -684,4 +684,69 @@
             });
         });
     }
+
+    document.querySelectorAll('[data-order-status-feed]').forEach((feed) => {
+        const feedUrl = feed.dataset.orderStatusFeed;
+        if (!feedUrl) return;
+
+        const paintStatus = (element, status, label, kind) => {
+            if (!element) return;
+            element.textContent = kind === 'payment' && !element.classList.contains('admin-badge') ? `Thanh toán: ${label}` : label;
+            if (element.classList.contains('admin-badge')) {
+                element.classList.remove('is-good', 'is-muted');
+                const isGood = kind === 'payment' ? status === 'PAID' : ['CONFIRMED', 'PROCESSING', 'COMPLETED'].includes(status);
+                if (isGood) element.classList.add('is-good');
+                if (kind === 'order' && status === 'CANCELLED') element.classList.add('is-muted');
+            } else {
+                element.classList.toggle('is-pending', kind === 'order' ? status.includes('PENDING') : status !== 'PAID');
+                if (kind === 'order') element.classList.toggle('is-muted', status === 'CANCELLED');
+            }
+        };
+
+        const updateFeed = async () => {
+            if (document.visibilityState !== 'visible') return;
+            try {
+                const response = await fetch(feedUrl, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { Accept: 'application/json' }
+                });
+                if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+                const data = await response.json();
+                const byId = new Map((data.orders || []).map((order) => [String(order.id), order]));
+
+                feed.querySelectorAll('[data-order-id]').forEach((row) => {
+                    const order = byId.get(row.dataset.orderId);
+                    if (!order) return;
+                    paintStatus(row.querySelector('[data-order-status]'), order.order_status, order.order_status_label, 'order');
+                    paintStatus(row.querySelector('[data-payment-status]'), order.payment_status, order.payment_status_label, 'payment');
+
+                    if (feed.dataset.orderStatusFilter && order.order_status !== feed.dataset.orderStatusFilter) row.hidden = true;
+                    if (order.payment_status === 'PAID') row.querySelector('.order-details .btn')?.remove();
+                });
+
+                const transferBadge = document.querySelector('[data-pending-bank-transfers]');
+                if (transferBadge && Number.isFinite(Number(data.pending_bank_transfers))) {
+                    const count = Number(data.pending_bank_transfers);
+                    transferBadge.textContent = String(count);
+                    transferBadge.hidden = count < 1;
+                    transferBadge.setAttribute('aria-label', `${count} yêu cầu chuyển khoản cần kiểm tra`);
+                }
+            } catch (error) {
+                // Keep showing the last known state and try again on the next poll.
+            }
+        };
+
+        let pollTimer;
+        const scheduleUpdate = () => {
+            window.clearTimeout(pollTimer);
+            if (document.visibilityState !== 'visible') return;
+            pollTimer = window.setTimeout(async () => {
+                await updateFeed();
+                scheduleUpdate();
+            }, 4000);
+        };
+        document.addEventListener('visibilitychange', scheduleUpdate);
+        scheduleUpdate();
+    });
 })();

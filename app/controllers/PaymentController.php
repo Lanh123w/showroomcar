@@ -196,10 +196,11 @@ final class PaymentController {
      else{
       $isFullyPaid=$transactionAmount===(int)$order['total_amount'];
       $nextPaymentStatus=$isFullyPaid?'PAID':'PARTIAL';
+      $nextOrderStatus=$isFullyPaid?'CONFIRMED':'PENDING_CONFIRMATION';
       $pdo->prepare("UPDATE payments SET status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([(int)$pendingPayment['id']]);
-      $pdo->prepare("UPDATE orders SET payment_status=?,order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([$nextPaymentStatus,(int)$order['id']]);
-      $historyNote=$isFullyPaid?'SePay xác nhận đã nhận đủ tiền chuyển khoản':'Đã nhận khoản chuyển tiền theo QR cố định; đơn còn chờ showroom xác nhận phần thanh toán còn lại';
-      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'PENDING_CONFIRMATION',$historyNote]);
+      $pdo->prepare('UPDATE orders SET payment_status=?,order_status=? WHERE id=?')->execute([$nextPaymentStatus,$nextOrderStatus,(int)$order['id']]);
+      $historyNote=$isFullyPaid?'SePay xác nhận đã nhận đủ tiền; đơn tự động được xác nhận':'Đã nhận khoản chuyển tiền theo QR cố định; đơn còn chờ showroom xác nhận phần thanh toán còn lại';
+      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],$nextOrderStatus,$historyNote]);
       $matchedOrderIdForLog=(int)$order['id'];
       if($isFullyPaid)$paidOrderId=(int)$order['id'];
      }
@@ -250,8 +251,8 @@ final class PaymentController {
    $paymentId=$s->fetchColumn();
    if(!$paymentId){$pdo->rollBack();$this->ipnResponse(404,['success'=>false,'error'=>'payment_not_found']);}
    $pdo->prepare("UPDATE payments SET status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([(int)$paymentId]);
-   $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='PENDING_CONFIRMATION' WHERE id=?")->execute([(int)$order['id']]);
-   $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'PENDING_CONFIRMATION','SePay IPN xác nhận thanh toán thành công']);
+   $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='CONFIRMED' WHERE id=?")->execute([(int)$order['id']]);
+   $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'CONFIRMED','SePay IPN xác nhận đã nhận đủ tiền; đơn tự động được xác nhận']);
    $paidOrderId=(int)$order['id'];
    $pdo->commit();
   }catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();error_log('SePay IPN processing failed: '.$error->getMessage());$this->ipnResponse(500,['success'=>false,'error'=>'processing_failed']);}

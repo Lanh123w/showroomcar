@@ -36,7 +36,7 @@
         </div>
     </form>
 </section>
-<section class="admin-panel">
+<section class="admin-panel" data-order-status-feed="<?= e(url('admin/orders/feed' . ($q !== '' ? '?' . http_build_query(['q' => $q]) : ''))) ?>" data-order-status-filter="<?= e($status) ?>">
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>
@@ -65,7 +65,7 @@
             </thead>
             <tbody>
                 <?php foreach($orders as $o): ?>
-                <tr>
+                <tr data-order-id="<?= (int)$o['id'] ?>">
                     <td>
                         <a class="fw-semibold" href="<?= e(url('admin/order?id='.$o['id'])) ?>">
                             <?= e($o['order_code']) ?>
@@ -84,7 +84,7 @@
                         <?= money($o['total_amount']) ?>
                     </td>
                     <td>
-                        <span class="admin-badge">
+                        <span class="admin-badge <?= $o['payment_status'] === 'PAID' ? 'is-good' : '' ?>" data-payment-status>
                             <?= e(payment_status_label($o['payment_status'])) ?>
                         </span>
                         <div class="small text-secondary">
@@ -92,7 +92,7 @@
                         </div>
                     </td>
                     <td>
-                        <span class="admin-badge">
+                        <span class="admin-badge <?= $o['order_status'] === 'CANCELLED' ? 'is-muted' : (in_array($o['order_status'], ['CONFIRMED','PROCESSING','COMPLETED'], true) ? 'is-good' : '') ?>" data-order-status>
                             <?= e(order_status_label($o['order_status'])) ?>
                         </span>
                     </td>

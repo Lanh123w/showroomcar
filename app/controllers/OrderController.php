@@ -82,4 +82,27 @@ final class OrderController
         $statement->execute([$user['id']]);
         render('orders/index', ['orders' => $statement->fetchAll()]);
     }
+
+    public function statusFeed(): void
+    {
+        $user = current_user();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, private');
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Vui lòng đăng nhập lại.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $statement = db()->prepare('SELECT id,order_status,payment_status FROM orders WHERE user_id=? ORDER BY created_at DESC');
+        $statement->execute([$user['id']]);
+        $orders = array_map(static fn(array $order): array => [
+            'id' => (int)$order['id'],
+            'order_status' => $order['order_status'],
+            'order_status_label' => order_status_label((string)$order['order_status']),
+            'payment_status' => $order['payment_status'],
+            'payment_status_label' => payment_status_label((string)$order['payment_status']),
+        ], $statement->fetchAll());
+        echo json_encode(['orders' => $orders], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
 }
