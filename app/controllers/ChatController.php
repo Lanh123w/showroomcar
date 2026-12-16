@@ -77,11 +77,13 @@ final class ChatController
         $requests[] = $now;
         $_SESSION['_chat_rate'] = $requests;
 
+        // Persist customer text before catalog/AI work so page changes or provider delays cannot lose it.
+        ChatConversation::add((int)$conversation['id'], 'customer', (int)(current_user()['id'] ?? 0) ?: null, $question);
+
         foreach ($this->repairGuidance() as $case) {
             foreach ($case['triggers'] as $trigger) {
                 if (!str_contains(mb_strtolower($question), $trigger)) continue;
                 $reply = $case['answer'] . "\n\n" . $case['action'];
-                ChatConversation::add((int)$conversation['id'], 'customer', (int)(current_user()['id'] ?? 0) ?: null, $question);
                 ChatConversation::add((int)$conversation['id'], 'bot', null, $reply, ['mode'=>'repair_guidance','urgency'=>$case['urgency'],'symptom'=>$case['symptom']]);
                 $this->respond(200, ['reply'=>$reply,'cars'=>[],'parts'=>[],'mode'=>'repair_guidance']);
             }
@@ -111,7 +113,6 @@ final class ChatController
             $parts[] = ['name'=>$part['name'],'fitment'=>$part['vehicle_brand'].' '.$part['vehicle_model'],'price'=>money($part['price']),'image'=>media_url($part['image_url']),'url'=>url('part?id='.$part['id'])];
         }
         $reply = (string)$result['answer'];
-        ChatConversation::add((int)$conversation['id'], 'customer', (int)(current_user()['id'] ?? 0) ?: null, $question);
         ChatConversation::add((int)$conversation['id'], 'bot', null, $reply, ['cars'=>$cars,'parts'=>$parts,'mode'=>$mode]);
         $this->respond(200, ['reply'=>$reply,'cars'=>$cars,'parts'=>$parts,'mode'=>$mode]);
     }

@@ -15,7 +15,9 @@ final class StaffController
         header('Content-Type: application/json; charset=utf-8');
         $pdo = db();
         $pdo->prepare('UPDATE users SET staff_last_seen=NOW() WHERE id=?')->execute([$user['id']]);
-        $pdo->exec("UPDATE chat_conversations c LEFT JOIN users u ON u.id=c.assigned_staff_id SET c.assigned_staff_id=NULL,c.status='waiting' WHERE c.status='active' AND (u.id IS NULL OR u.is_active=0 OR u.role NOT IN ('staff','admin') OR u.staff_last_seen IS NULL OR u.staff_last_seen<DATE_SUB(NOW(),INTERVAL 45 SECOND) OR c.customer_last_seen IS NULL OR c.customer_last_seen<DATE_SUB(NOW(),INTERVAL 120 SECOND))");
+        // Customer navigation or inactivity must never detach a conversation from its advisor.
+        // Only return a chat to the queue when its assigned account has been unavailable for a while.
+        $pdo->exec("UPDATE chat_conversations c LEFT JOIN users u ON u.id=c.assigned_staff_id SET c.assigned_staff_id=NULL,c.status='waiting' WHERE c.status='active' AND (u.id IS NULL OR u.is_active=0 OR u.role NOT IN ('staff','admin') OR u.staff_last_seen IS NULL OR u.staff_last_seen<DATE_SUB(NOW(),INTERVAL 90 SECOND))");
         $pdo->beginTransaction();
         try {
             // Serialize polling/claim actions for each advisor so one person cannot be assigned two active chats.
@@ -23,7 +25,7 @@ final class StaffController
             $lock->execute([$user['id']]);
             $busy = $pdo->prepare("SELECT COUNT(*) FROM chat_conversations WHERE assigned_staff_id=? AND status='active'");
             $busy->execute([$user['id']]);
-            if (!(int)$busy->fetchColumn()) {
+            if ($user['role'] === 'staff' && !(int)$busy->fetchColumn()) {
                 $next = $pdo->query("SELECT id FROM chat_conversations WHERE status='waiting' ORDER BY created_at,id LIMIT 1 FOR UPDATE")->fetchColumn();
                 if ($next) {
                     $assign = $pdo->prepare("UPDATE chat_conversations SET assigned_staff_id=?,status='active' WHERE id=? AND status='waiting'");
@@ -36,10 +38,24 @@ final class StaffController
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $error;
         }
-        $sql = "SELECT c.id,c.status,c.updated_at,COALESCE(u.name,'Khách chưa đăng nhập') customer FROM chat_conversations c LEFT JOIN users u ON u.id=c.customer_id WHERE c.status IN ('waiting','active')";
-        if ($user['role'] !== 'admin') $sql .= ' AND (c.assigned_staff_id=' . (int)$user['id'] . " OR c.status='waiting')";
-        $sql .= ' ORDER BY (c.status="active") DESC,c.updated_at ASC';
-        echo json_encode(['conversations'=>$pdo->query($sql)->fetchAll()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $filter = $user['role'] === 'admin' ? (string)($_GET['status'] ?? 'open') : 'open';
+        $sql = "SELECT c.id,c.status,c.updated_at,c.assigned_staff_id,
+                       COALESCE(customer.name,'Khách vãng lai') customer,
+                       advisor.name assigned_staff_name,
+                       (SELECT m.content FROM chat_messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) last_message
+                FROM chat_conversations c
+                LEFT JOIN users customer ON customer.id=c.customer_id
+                LEFT JOIN users advisor ON advisor.id=c.assigned_staff_id";
+        if ($user['role'] !== 'admin') {
+            $sql .= " WHERE c.status IN ('waiting','active') AND (c.assigned_staff_id=? OR c.status='waiting')";
+            $query = $pdo->prepare($sql . ' ORDER BY (c.status="active") DESC,c.updated_at DESC');
+            $query->execute([(int)$user['id']]);
+        } else {
+            if ($filter === 'closed') $sql .= " WHERE c.status='closed'";
+            elseif ($filter !== 'all') $sql .= " WHERE c.status IN ('waiting','active')";
+            $query = $pdo->query($sql . ' ORDER BY c.updated_at DESC');
+        }
+        echo json_encode(['conversations'=>$query->fetchAll(),'filter'=>$filter], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     public function messages(): void
@@ -108,6 +124,11 @@ final class StaffController
             exit('Tin nhắn phải có từ 1 đến 2000 ký tự.');
         }
         ChatConversation::add($id, 'staff', (int)$user['id'], $message);
+        if (str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok'=>true], JSON_UNESCAPED_UNICODE);
+            return;
+        }
         flash('Đã gửi phản hồi.');
         redirect('staff/chats?id=' . $id);
     }
@@ -125,7 +146,13 @@ final class StaffController
         $pdo = db();
         $pdo->beginTransaction();
         try {
-            $pdo->prepare("UPDATE chat_conversations SET status='closed',assigned_staff_id=NULL WHERE id=? AND status='active'")->execute([$id]);
+            $update = $pdo->prepare("UPDATE chat_conversations SET status='closed',assigned_staff_id=NULL WHERE id=? AND status IN ('active','waiting')");
+            $update->execute([$id]);
+            if ($update->rowCount() !== 1) {
+                $pdo->rollBack();
+                flash('Hội thoại đã được cập nhật ở nơi khác.');
+                redirect('staff/chats');
+            }
             ChatConversation::add($id, 'system', null, 'Nhân viên đã kết thúc buổi tư vấn.');
             $pdo->commit();
         } catch (Throwable $error) {
@@ -134,6 +161,35 @@ final class StaffController
         }
         flash('Đã kết thúc cuộc trò chuyện.');
         redirect('staff/chats');
+    }
+
+
+    public function reopen(): void
+    {
+        $user = require_staff();
+        if ($user['role'] !== 'admin') { http_response_code(403); exit('Administrator access required.'); }
+        verify_csrf();
+        $id = (int)($_POST['id'] ?? 0);
+        $conversation = $this->accessible($id, $user);
+        if (!$conversation || $conversation['status'] !== 'closed') { http_response_code(404); exit('Closed conversation not found.'); }
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $update = $pdo->prepare("UPDATE chat_conversations SET status='waiting',assigned_staff_id=NULL WHERE id=? AND status='closed'");
+            $update->execute([$id]);
+            if ($update->rowCount() !== 1) {
+                $pdo->rollBack();
+                flash('Hội thoại đã được cập nhật ở nơi khác.');
+                redirect('staff/chats?status=closed');
+            }
+            ChatConversation::add($id, 'system', null, 'Quản trị viên đã mở lại hội thoại.');
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        flash('Đã mở lại hội thoại và đưa vào hàng chờ.');
+        redirect('staff/chats?status=open&id=' . $id);
     }
 
     private function accessible(int $id, array $user): ?array

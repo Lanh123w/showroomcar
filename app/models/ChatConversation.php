@@ -40,10 +40,38 @@ final class ChatConversation
         if (!(int)$presenceColumn) db()->exec('ALTER TABLE users ADD staff_last_seen DATETIME NULL DEFAULT NULL');
         $customerPresence = db()->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='chat_conversations' AND COLUMN_NAME='customer_last_seen'")->fetchColumn();
         if (!(int)$customerPresence) db()->exec('ALTER TABLE chat_conversations ADD customer_last_seen DATETIME NULL DEFAULT NULL');
-        if (!isset($_SESSION['_chat_guest_key']) || !preg_match('/^[a-f0-9]{64}$/', (string)$_SESSION['_chat_guest_key'])) {
-            $_SESSION['_chat_guest_key'] = bin2hex(random_bytes(32));
+        $cookieKey = (string)($_COOKIE['showroom_chat_key'] ?? '');
+        $sessionKey = (string)($_SESSION['_chat_guest_key'] ?? '');
+        if (!preg_match('/^[a-f0-9]{64}$/', $cookieKey)) {
+            $cookieKey = preg_match('/^[a-f0-9]{64}$/', $sessionKey) ? $sessionKey : bin2hex(random_bytes(32));
         }
+        $_SESSION['_chat_guest_key'] = $cookieKey;
+        self::writeGuestCookie($cookieKey);
         self::$ready = true;
+    }
+
+    private static function writeGuestCookie(string $key): void
+    {
+        if ((string)($_COOKIE['showroom_chat_key'] ?? '') === $key) return;
+        $forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $forwardedProto === 'https';
+        $path = defined('APP_BASE') && APP_BASE !== '' ? APP_BASE : '/';
+        setcookie('showroom_chat_key', $key, [
+            'expires' => time() + 31536000,
+            'path' => $path,
+            'secure' => $secure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE['showroom_chat_key'] = $key;
+    }
+
+    public static function rotateGuestKey(): void
+    {
+        self::ensureSchema();
+        $key = bin2hex(random_bytes(32));
+        $_SESSION['_chat_guest_key'] = $key;
+        self::writeGuestCookie($key);
     }
 
     public static function current(): array

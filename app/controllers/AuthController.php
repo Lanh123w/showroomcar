@@ -298,6 +298,10 @@ final class AuthController
     public function logout(): void
     {
         verify_csrf();
+        $sessionUser = $_SESSION['user'] ?? null;
+        if (is_array($sessionUser) && in_array(($sessionUser['role'] ?? ''), ['staff','admin'], true)) {
+            db()->prepare('UPDATE users SET staff_last_seen=NULL WHERE id=?')->execute([(int)$sessionUser['id']]);
+        }
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
@@ -333,10 +337,11 @@ final class AuthController
 
     private function claimGuestConversation(int $userId): void
     {
+        ChatConversation::ensureSchema();
         $guestKey = (string)($_SESSION['_chat_guest_key'] ?? '');
         if ($guestKey !== '' && preg_match('/^[a-f0-9]{64}$/', $guestKey)) {
             db()->prepare('UPDATE chat_conversations SET customer_id=? WHERE guest_key=? AND customer_id IS NULL')->execute([$userId, $guestKey]);
         }
-        $_SESSION['_chat_guest_key'] = bin2hex(random_bytes(32));
+        ChatConversation::rotateGuestKey();
     }
 }
