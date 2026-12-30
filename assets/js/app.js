@@ -2,6 +2,18 @@
     document.addEventListener('error', (event) => {
         const image = event.target;
         if (!(image instanceof HTMLImageElement) || image.dataset.fallbackApplied) return;
+        const galleryButton = image.closest('#car-gallery button');
+        if (galleryButton) {
+            const gallery = galleryButton.parentElement;
+            galleryButton.hidden = true;
+            const count = document.querySelector('[data-gallery-count]');
+            if (gallery && count) {
+                const items = [...gallery.querySelectorAll('button:not([hidden])')];
+                const numberOf = (kind) => items.filter((item) => item.dataset.kind === kind).length;
+                count.textContent = `${numberOf('EXTERIOR')} ngoại thất · ${numberOf('INTERIOR')} nội thất · ${numberOf('DETAIL')} chi tiết`;
+            }
+            return;
+        }
         image.dataset.fallbackApplied = '1';
         const base = document.querySelector('meta[name="app-base"]')?.content || '';
         image.src = `${base}/assets/images/image-unavailable.svg`;
@@ -349,6 +361,8 @@
         if (mainImage && imageUrl) {
             mainImage.src = imageUrl;
             if (altText) mainImage.alt = altText;
+            const fullImage = document.getElementById('car-image-full');
+            if (fullImage) fullImage.href = imageUrl;
         }
     };
 
@@ -736,22 +750,55 @@
                 const byId = new Map((data.orders || []).map((order) => [String(order.id), order]));
                 const notifyCustomer = !feed.hasAttribute('data-order-search-query');
 
-                feed.querySelectorAll('[data-order-id]').forEach((row) => {
+                const orderRows = [...feed.querySelectorAll('[data-order-id]')];
+                if (feed.matches('[data-order-id]')) orderRows.unshift(feed);
+                orderRows.forEach((row) => {
                     const order = byId.get(row.dataset.orderId);
                     if (!order) return;
                     const oldOrderStatus = row.dataset.orderStatusValue;
                     const oldPaymentStatus = row.dataset.paymentStatusValue;
+                    const orderCode = row.dataset.orderCode || row.querySelector('.order-code')?.textContent?.trim() || 'Đơn hàng';
+                    const notificationHref = row.dataset.ordersUrl || window.location.href;
                     if (notifyCustomer && oldPaymentStatus && oldPaymentStatus !== order.payment_status && order.payment_status === 'PAID') {
-                        const orderCode = row.querySelector('.order-code')?.textContent?.trim() || 'Đơn hàng';
-                        showOrderToast('Thanh toán đã được xác nhận', `${orderCode} đã thanh toán thành công.`, window.location.href);
+                        showOrderToast('Thanh toán đã được xác nhận', `${orderCode} đã thanh toán thành công.`, notificationHref);
+                    } else if (notifyCustomer && oldPaymentStatus && oldPaymentStatus !== order.payment_status && order.payment_status === 'PARTIAL') {
+                        showOrderToast('Đã nhận tiền chuyển khoản', `${orderCode}: showroom đã nhận khoản tiền QR cố định.`, notificationHref);
                     } else if (notifyCustomer && oldOrderStatus && oldOrderStatus !== order.order_status) {
-                        const orderCode = row.querySelector('.order-code')?.textContent?.trim() || 'Đơn hàng';
-                        showOrderToast('Đơn hàng vừa cập nhật', `${orderCode}: ${order.order_status_label}.`, window.location.href);
+                        showOrderToast('Đơn hàng vừa cập nhật', `${orderCode}: ${order.order_status_label}.`, notificationHref);
                     }
                     row.dataset.orderStatusValue = order.order_status;
                     row.dataset.paymentStatusValue = order.payment_status;
                     paintStatus(row.querySelector('[data-order-status]'), order.order_status, order.order_status_label, 'order');
                     paintStatus(row.querySelector('[data-payment-status]'), order.payment_status, order.payment_status_label, 'payment');
+
+                    if (row.hasAttribute('data-bank-transfer-live')) {
+                        const transferAmount = Number(order.bank_transfer_amount ?? row.dataset.bankTransferAmount ?? 0);
+                        if (transferAmount > 0) row.dataset.bankTransferAmount = String(transferAmount);
+                        const received = ['PARTIAL', 'PAID'].includes(order.payment_status);
+                        const qrPanel = row.querySelector('[data-bank-transfer-qr]');
+                        const receivedPanel = row.querySelector('[data-bank-transfer-received]');
+                        const pendingPanel = row.querySelector('[data-bank-transfer-pending-status]');
+                        if (qrPanel) qrPanel.hidden = received;
+                        if (receivedPanel) {
+                            receivedPanel.hidden = !received;
+                            receivedPanel.classList.toggle('alert-success', order.payment_status === 'PAID');
+                            receivedPanel.classList.toggle('alert-info', order.payment_status !== 'PAID');
+                            const title = receivedPanel.querySelector('[data-bank-transfer-received-title]');
+                            const message = receivedPanel.querySelector('[data-bank-transfer-received-message]');
+                            const formatMoney = (amount) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.max(0, amount))} ₫`;
+                            if (title) title.textContent = order.payment_status === 'PAID' ? 'Đã nhận đủ tiền chuyển khoản' : 'Đã nhận khoản chuyển theo QR';
+                            if (message && received) {
+                                message.textContent = order.payment_status === 'PAID'
+                                    ? `Showroom đã nhận ${formatMoney(transferAmount)}. Đơn hàng đã được xác nhận.`
+                                    : `Showroom đã nhận ${formatMoney(transferAmount)} theo mã QR. Đơn hàng đang chờ showroom xử lý.`;
+                            }
+                        }
+                        row.querySelectorAll('[data-bank-transfer-amount]').forEach((amountNode) => {
+                            if (transferAmount > 0) amountNode.textContent = `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(transferAmount)} ₫`;
+                        });
+                        if (pendingPanel) pendingPanel.hidden = !(order.order_status === 'PENDING_CONFIRMATION' && order.payment_status === 'PENDING');
+                        if (received || (order.order_status === 'PENDING_CONFIRMATION' && order.payment_status === 'PENDING')) row.querySelector('form[action*="bank-transfer/confirm"]')?.remove();
+                    }
 
                     if (feed.dataset.orderStatusFilter && order.order_status !== feed.dataset.orderStatusFilter) row.hidden = true;
                     if (order.payment_status === 'PAID') row.querySelector('.order-details .btn')?.remove();
@@ -878,7 +925,9 @@
                     }
                     const event = events[events.length - 1];
                     const title = event.is_new_order ? 'Có đơn hàng mới' : 'Đơn hàng vừa cập nhật';
-                    const detail = event.payment_status === 'PAID' ? 'Đã thanh toán' : event.event_status_label;
+                    const detail = event.payment_status === 'PAID'
+                        ? 'Đã thanh toán'
+                        : (event.payment_status === 'PARTIAL' ? 'Đã nhận khoản tiền QR cố định' : event.event_status_label);
                     const message = event.is_new_order
                         ? `${event.order_code} · ${event.buyer_name} · ${event.total_label}`
                         : `${event.order_code} · ${event.buyer_name}: ${detail}`;

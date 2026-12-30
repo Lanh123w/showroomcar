@@ -44,7 +44,7 @@ final class OrderController
                 $qrSettings = $pdo->query("SELECT setting_key,setting_value FROM settings WHERE setting_key IN ('qr_fixed_amount_enabled','receive_qr_default_amount')")->fetchAll(PDO::FETCH_KEY_PAIR);
                 $fixedAmount = (int)($qrSettings['receive_qr_default_amount'] ?? 50000);
                 if (($qrSettings['qr_fixed_amount_enabled'] ?? '0') === '1' && in_array($fixedAmount, [50000, 100000, 200000], true)) {
-                    // Never request more than the order total. A smaller preset is treated as a deposit.
+                    // The configured QR amount is the payment target for this order.
                     $bankTransferAmount = min($total, $fixedAmount);
                 }
             }
@@ -94,7 +94,9 @@ final class OrderController
             return;
         }
 
-        $statement = db()->prepare('SELECT id,order_status,payment_status FROM orders WHERE user_id=? ORDER BY created_at DESC');
+        $statement = db()->prepare("SELECT o.id,o.order_status,o.payment_status,
+            (SELECT p.amount FROM payments p WHERE p.order_id=o.id AND p.provider='BANK_TRANSFER' ORDER BY p.id DESC LIMIT 1) AS bank_transfer_amount
+            FROM orders o WHERE o.user_id=? ORDER BY o.created_at DESC");
         $statement->execute([$user['id']]);
         $orders = array_map(static fn(array $order): array => [
             'id' => (int)$order['id'],
@@ -102,6 +104,7 @@ final class OrderController
             'order_status_label' => order_status_label((string)$order['order_status']),
             'payment_status' => $order['payment_status'],
             'payment_status_label' => payment_status_label((string)$order['payment_status']),
+            'bank_transfer_amount' => $order['bank_transfer_amount'] === null ? null : (int)$order['bank_transfer_amount'],
         ], $statement->fetchAll());
         echo json_encode(['orders' => $orders], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }

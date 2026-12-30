@@ -8,7 +8,8 @@ final class OrderReceiptMailer
         $pdo = db();
         $statement = $pdo->prepare(
             'SELECT o.*, u.email, u.name customer_name,
-                    (SELECT p.processed_at FROM payments p WHERE p.order_id=o.id AND p.status=\'SUCCESS\' ORDER BY p.id DESC LIMIT 1) paid_at
+                    (SELECT p.processed_at FROM payments p WHERE p.order_id=o.id AND p.status=\'SUCCESS\' ORDER BY p.id DESC LIMIT 1) paid_at,
+                    (SELECT p.amount FROM payments p WHERE p.order_id=o.id AND p.status=\'SUCCESS\' ORDER BY p.id DESC LIMIT 1) paid_amount
              FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=? AND o.payment_status=\'PAID\' LIMIT 1'
         );
         $statement->execute([$orderId]);
@@ -64,16 +65,18 @@ final class OrderReceiptMailer
         }
 
         $total = number_format((int)$order['total_amount'], 0, ',', '.') . ' đ';
+        $paidAmount = number_format((int)($order['paid_amount'] ?? $order['total_amount']), 0, ',', '.') . ' đ';
         $warranty = 'Thời hạn và điều kiện bảo hành phụ thuộc chính sách của nhà sản xuất/nhà cung cấp cho từng phụ kiện. Vui lòng giữ email này và liên hệ showroom để xác nhận thời hạn áp dụng theo mã sản phẩm; không áp dụng thời hạn bảo hành chung nếu sản phẩm không được nhà cung cấp bảo hành.';
         $lines[] = '';
-        $lines[] = 'Tổng thanh toán: ' . $total;
+        $lines[] = 'Giá trị đơn hàng: ' . $total;
+        $lines[] = 'Số tiền đã nhận: ' . $paidAmount;
         $lines[] = '';
         $lines[] = 'BẢO HÀNH';
         $lines[] = $warranty;
         $lines[] = '';
         $lines[] = 'Cảm ơn bạn đã mua hàng tại Showroom XE.';
 
-        $html = '<!doctype html><html lang="vi"><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#102a3a"><div style="max-width:680px;margin:24px auto;padding:28px;background:#fff;border-radius:14px"><h2 style="margin:0 0 18px;color:#102a3a">Xác nhận thanh toán</h2><p>Xin chào <strong>' . $escape($order['buyer_name']) . '</strong>,</p><p>Showroom XE đã nhận thanh toán cho đơn phụ kiện <strong>' . $escape($order['order_code']) . '</strong>.</p><p style="line-height:1.8;color:#475569;margin-bottom:24px">Thời gian thanh toán: ' . $escape($paidAtLabel) . '<br>Hình thức thanh toán: ' . $escape($method) . '</p><h3 style="font-size:17px">Phụ kiện đã mua</h3><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">' . $itemHtml . '</table><p style="text-align:right;font-size:18px;margin:22px 0"><strong>Tổng thanh toán: ' . $escape($total) . '</strong></p><div style="padding:16px;background:#f8fafc;border-radius:10px"><strong>Bảo hành</strong><p style="margin:8px 0 0;line-height:1.6;color:#475569">' . $escape($warranty) . '</p></div><p style="margin-top:24px">Cảm ơn bạn đã mua hàng tại Showroom XE.</p></div></body></html>';
+        $html = '<!doctype html><html lang="vi"><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#102a3a"><div style="max-width:680px;margin:24px auto;padding:28px;background:#fff;border-radius:14px"><h2 style="margin:0 0 18px;color:#102a3a">Xác nhận thanh toán</h2><p>Xin chào <strong>' . $escape($order['buyer_name']) . '</strong>,</p><p>Showroom XE đã nhận thanh toán cho đơn phụ kiện <strong>' . $escape($order['order_code']) . '</strong>.</p><p style="line-height:1.8;color:#475569;margin-bottom:24px">Thời gian thanh toán: ' . $escape($paidAtLabel) . '<br>Hình thức thanh toán: ' . $escape($method) . '</p><h3 style="font-size:17px">Phụ kiện đã mua</h3><table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">' . $itemHtml . '</table><p style="text-align:right;font-size:16px;margin:22px 0;line-height:1.8"><strong>Giá trị đơn hàng: ' . $escape($total) . '</strong><br><strong>Số tiền đã nhận: ' . $escape($paidAmount) . '</strong></p><div style="padding:16px;background:#f8fafc;border-radius:10px"><strong>Bảo hành</strong><p style="margin:8px 0 0;line-height:1.6;color:#475569">' . $escape($warranty) . '</p></div><p style="margin-top:24px">Cảm ơn bạn đã mua hàng tại Showroom XE.</p></div></body></html>';
         Mailer::send((string)$order['email'], 'Xác nhận thanh toán đơn phụ kiện ' . $order['order_code'], implode("\n", $lines), $html, $embeddedImages);
     }
 }

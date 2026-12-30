@@ -194,15 +194,11 @@ final class PaymentController {
      $pendingPayment=$s->fetch();
      if(!$pendingPayment||(int)$pendingPayment['amount']!==$transactionAmount||$transactionAmount>(int)$order['total_amount']){$outcome='REJECTED';}
      else{
-      $isFullyPaid=$transactionAmount===(int)$order['total_amount'];
-      $nextPaymentStatus=$isFullyPaid?'PAID':'PARTIAL';
-      $nextOrderStatus=$isFullyPaid?'CONFIRMED':'PENDING_CONFIRMATION';
       $pdo->prepare("UPDATE payments SET status='SUCCESS',processed_at=NOW() WHERE id=? AND status='PENDING'")->execute([(int)$pendingPayment['id']]);
-      $pdo->prepare('UPDATE orders SET payment_status=?,order_status=? WHERE id=?')->execute([$nextPaymentStatus,$nextOrderStatus,(int)$order['id']]);
-      $historyNote=$isFullyPaid?'SePay xác nhận đã nhận đủ tiền; đơn tự động được xác nhận':'Đã nhận khoản chuyển tiền theo QR cố định; đơn còn chờ showroom xác nhận phần thanh toán còn lại';
-      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],$nextOrderStatus,$historyNote]);
+      $pdo->prepare("UPDATE orders SET payment_status='PAID',order_status='CONFIRMED' WHERE id=?")->execute([(int)$order['id']]);
+      $pdo->prepare('INSERT INTO order_status_history(order_id,status,note) VALUES(?,?,?)')->execute([(int)$order['id'],'CONFIRMED','SePay xác nhận đã nhận đủ số tiền yêu cầu trên mã QR; đơn hàng được xác nhận tự động']);
       $matchedOrderIdForLog=(int)$order['id'];
-      if($isFullyPaid)$paidOrderId=(int)$order['id'];
+      $paidOrderId=(int)$order['id'];
      }
     }
    }

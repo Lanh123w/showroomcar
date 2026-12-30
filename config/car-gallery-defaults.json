@@ -1,0 +1,358 @@
+{
+  "Toyota|Hilux": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-hilux-exterior-oem-1.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-hilux-exterior-oem-2.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-hilux-interior-oem-2026.png"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-hilux-interior-2.webp"
+    }
+  ],
+  "Toyota|Fortuner": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-fortuner-exterior-1.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-fortuner-exterior-2.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-fortuner-interior-1.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-fortuner-interior-2.webp"
+    }
+  ],
+  "Toyota|Vios": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-vios-exterior-1.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-vios-exterior-2.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-vios-interior-1.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-vios-interior-2.webp"
+    }
+  ],
+  "Toyota|Raize": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-raize-exterior-1.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-raize-exterior-2.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-raize-interior-1.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-raize-interior-2.webp"
+    }
+  ],
+  "Toyota|Yaris Cross": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-yaris-cross-exterior-1.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-yaris-cross-exterior-2.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-yaris-cross-interior-1.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-yaris-cross-interior-2.webp"
+    }
+  ],
+  "Toyota|Corolla Cross": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-corolla-cross-exterior-1.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-corolla-cross-exterior-2.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-corolla-cross-interior-1.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/toyota-corolla-cross-interior-2.webp"
+    }
+  ],
+  "VinFast|VF 3": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf3-ext-front.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf3-ext-rear.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf3-int-cockpit.webp"
+    }
+  ],
+  "VinFast|VF 5": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf5-ext-a.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf5-ext-b.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf5-int-a.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf5-int-b.webp"
+    }
+  ],
+  "VinFast|VF 6": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf6-ext-a.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf6-ext-b.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf6-int-a.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf6-int-b.webp"
+    }
+  ],
+  "VinFast|VF 7": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf7-ext-a.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf7-ext-b.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf7-int-a.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf7-int-b.webp"
+    }
+  ],
+  "VinFast|VF 8": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf8-ext-a.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf8-ext-b.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf8-int-a.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/vf8-int-b.webp"
+    }
+  ],
+  "BYD|Dolphin": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/dolphin-ext-a.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/dolphin-ext-b.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/dolphin-int-a.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/dolphin-int-b.jpg"
+    }
+  ],
+  "BYD|Atto 3": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/atto3-ext-a.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/atto3-ext-b.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/atto3-int-a.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/atto3-int-b.jpg"
+    }
+  ],
+  "BYD|Sealion 6": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sealion6-ext-a.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sealion6-ext-b.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sealion6-int-a.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sealion6-int-b.jpg"
+    }
+  ],
+  "Hyundai|IONIQ 5": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/ioniq5-ext-a.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/ioniq5-ext-b.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/ioniq5-int-a.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/ioniq5-int-b.jpg"
+    }
+  ],
+  "Kia|Sorento": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sorento-ext-a.webp"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sorento-ext-b.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sorento-int-a.webp"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/electrified/sorento-int-b.webp"
+    }
+  ],
+  "Xiaomi|YU7": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/yu7-exterior-1.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/yu7-exterior-2.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/yu7-exterior-3.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/yu7-interior-1.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/yu7-interior-2.jpg"
+    }
+  ],
+  "Xiaomi|SU7 Ultra": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/su7-ultra-exterior-1.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/su7-ultra-exterior-2.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/su7-ultra-interior-1.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/xiaomi/su7-ultra-interior-2.jpg"
+    }
+  ],
+  "Honda|CR-V": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/honda/crv-exterior-1.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/honda/crv-exterior-2.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/honda/crv-interior-1.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/honda/crv-interior-2.jpg"
+    }
+  ],
+  "Mazda|CX-5": [
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/mazda/cx5-exterior-1.jpg"
+    },
+    {
+      "image_type": "EXTERIOR",
+      "image_url": "/assets/images/cars/gallery/mazda/cx5-exterior-2.jpg"
+    },
+    {
+      "image_type": "INTERIOR",
+      "image_url": "/assets/images/cars/gallery/mazda/cx5-interior-1.jpg"
+    }
+  ]
+}
